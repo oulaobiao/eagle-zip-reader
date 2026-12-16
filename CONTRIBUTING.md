@@ -33,12 +33,12 @@ npm test
 `npm test` maps to:
 
 ```powershell
-node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js
+node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js
 ```
 
 No `npm install` is needed: tests use only Node.js built-ins, and the plugin has no third-party runtime packages.
 
-To check the four front-end scripts for syntax errors as well:
+To check the six front-end scripts for syntax errors as well:
 
 ```powershell
 npm run lint:syntax
@@ -66,18 +66,21 @@ npm run lint:syntax
 
 Continuous integration (`.github/workflows/ci.yml`) runs both commands on Node.js 20, 22, and 24. It also builds the release ZIP on Node.js 24.
 
-The suite covers three areas:
+The suite covers five areas:
 
 - **ZIP core** (`tests/zip-archive.test.js`): natural ordering, nested paths and metadata filtering, store/deflate, data descriptors, UTF-8 and GBK names, ZIP64, invalid archives, encrypted entries, and CRC failures.
 - **Wheel-turn gate** (`tests/wheel-turn-gate.test.js`): pixel/line/page delta normalization, one notch per page, trackpad gesture limits and momentum suppression, cooldowns, direction changes, native-scroll bypass, and reset behavior.
 - **Zoom calculations** (`tests/zoom-control.test.js`): the 50%–400% range and limits, wheel direction, 10% relative steps, high-resolution accumulation, delta modes and per-event cap, button steps, invalid input, and percentage formatting.
+- **Image dimensions** (`tests/image-size.test.js`): PNG, baseline / progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated, malformed, wrong-format, and oversized headers; real demo pages as a cross-check.
+- **Continuous scrolling** (`tests/continuous-scroll.test.js`): page-boundary ownership, active-page tolerance, visible range, preload order and retention for rest / fast / upward scrolling, clamping at the ends, and invalid input.
 
 For changes that affect the UI or Eagle integration, also do a manual pass in Eagle and list what you tested, your Eagle version, and your OS in the pull request. Useful cases include:
 
 - opening a selected ZIP; previous/next page; first/last page (no wrap-around); page jump with valid and invalid input;
-- fit page and fit width, window resizing, and fullscreen on/off;
-- wheel paging: one notch = one page in fit-page mode; native scrolling first in fit-width mode; turning at the top/bottom boundary with the new page correctly positioned; pages that fit entirely; Ctrl/Meta/Shift/Alt combinations; scrolling over the toolbar or footer; trackpad gestures turning at most one page;
-- zoom: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset, zoom persistence across page turns and reset on fit-mode change / refresh; while zoomed, wheel scrolling before paging and boundary landing in both fit modes; toolbar stays at its own size (native page zoom blocked); resizing/fullscreen keeps the zoom percentage;
+- fit page and continuous (the former fit-width button), window resizing, and fullscreen on/off;
+- fit-page wheel paging: one notch = one page; turning at the top/bottom boundary; pages that fit entirely; Ctrl/Meta/Shift/Alt combinations; scrolling over the toolbar or footer; trackpad gestures turning at most one page;
+- continuous scrolling: zero-gap page stacking and stable pre-reserved heights; native wheel / trackpad / scrollbar scrolling without page snapping; active page, footer number, path, and progress following the viewport top; fast scrolling preloads ahead, far jumps evict old pages, and no global loading overlay appears; previous/next buttons, keyboard page jumps, Home/End, page-number jump, Start over, and refresh all land correctly; in-slot error and retry; preparation progress and switching back to Fit page while preparing;
+- zoom: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset, zoom persistence across page turns and reset on mode change / refresh; Fit page wheel scrolling before boundary turns while zoomed; Continuous zoom anchoring, centring at 50%, horizontal panning above 100%, and keeping page, zoom, and reading position across resize / fullscreen; toolbar stays at its own size (native page zoom blocked);
 - closing and reopening to resume progress, and "start over";
 - error states: nothing selected, several items selected, a non-ZIP item, a damaged or encrypted ZIP, and a ZIP with no supported images.
 
@@ -89,7 +92,7 @@ Detailed test records for the current release — environment, steps, and items 
 
 - **Plain, dependency-free JavaScript.** The plugin runs from `index.html` with classic scripts and Node.js built-ins (`fs`, `path`, `zlib`); there is no bundler, transpiler, or npm runtime dependency. Please do not introduce a build step or new runtime package without discussing it first.
 - **Match the existing style.** Four-space indentation, semicolons, single quotes, `'use strict'`, `const`/`let`, and small focused functions. Comments may be Chinese or English; match the file you are editing. User-facing strings are currently Simplified Chinese; keep new copy consistent and clear.
-- **Keep logic testable.** ZIP parsing lives in `js/zip-archive.js`; the wheel decision state machine lives in `js/wheel-turn-gate.js`; zoom multipliers and limits live in `js/zoom-control.js`. These are dependency-free modules exported for Node's test runner and attached to `window` for the browser. Put new parsing or state logic in similarly pure modules under `js/` with tests under `tests/`; keep DOM and Eagle glue in `js/app.js`.
+- **Keep logic testable.** ZIP parsing lives in `js/zip-archive.js`; the Fit page wheel decision state machine lives in `js/wheel-turn-gate.js`; zoom multipliers and limits live in `js/zoom-control.js`; continuous-scroll geometry and preload planning live in `js/continuous-scroll.js`; image-header dimension parsing lives in `js/image-size.js`. These are dependency-free modules exported for Node's test runner and attached to `window` for the browser. Put new parsing or state logic in similarly pure modules under `js/` with tests under `tests/`; keep DOM and Eagle glue in `js/app.js`.
 - **Add tests with behavior changes.** New ZIP edge cases, wheel heuristics, or error handling should have deterministic, offline tests. Follow the existing tests by creating synthetic fixtures with Node built-ins in a temporary directory and cleaning them up.
 - **Keep documentation in sync.** User-visible behavior, installation steps, shortcuts, limits, or data handling changes should update both `README.md` and `README.en.md` in the same pull request. If your change affects the issue templates, update both language hints. Notable user-visible changes belong in `CHANGELOG.md` when a release is prepared.
 
@@ -108,7 +111,7 @@ These are product requirements, not just preferences. A pull request that change
 ## Commit and pull request guidelines
 
 - Branch from the default branch and keep each pull request focused on one change.
-- Use clear, imperative commit messages, for example `Fix fit-width boundary turn` or `docs: expand English README`. Link the relevant issue in the pull request description (`Closes #123`).
+- Use clear, imperative commit messages, for example `Fix continuous-scroll resize anchor` or `docs: expand English README`. Link the relevant issue in the pull request description (`Closes #123`).
 - Fill in the [pull request template](.github/pull_request_template.md).
 - Run `npm test` and `npm run lint:syntax`; include tests for logic changes and note the automated and manual verification you performed (Eagle version, OS, and archive details without private data).
 - Update `README.md`, `README.en.md`, and other docs when behavior or setup changes; record new manual checks in `docs/testing.md`.

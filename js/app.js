@@ -12,6 +12,14 @@
         formatZoomPercent,
         DEFAULT_OPTIONS: ZOOM_OPTIONS
     } = window.ZoomControlKit;
+    const {
+        findPageAtOffset,
+        findTopPage,
+        findVisibleRange,
+        buildPreloadPlan,
+        clampIndex
+    } = window.ContinuousScrollKit;
+    const { parseImageDimensions } = window.ImageSizeKit;
 
     const $ = (id) => document.getElementById(id);
     const els = {
@@ -29,6 +37,7 @@
         fullscreenLabel: $('fullscreenLabel'),
         reader: $('reader'),
         stage: $('stage'),
+        feed: $('feed'),
         viewport: $('viewport'),
         pageImage: $('pageImage'),
         pageLoading: $('pageLoading'),
@@ -50,7 +59,9 @@
         stateAction: $('stateAction'),
         stateActionLabel: $('stateActionLabel'),
         stateHint: $('stateHint'),
-        toast: $('toast')
+        toast: $('toast'),
+        hintPaged: $('hintPaged'),
+        hintContinuous: $('hintContinuous')
     };
 
     const state = {
@@ -69,6 +80,10 @@
         wheelGate: createWheelTurnGate(),
         pageCache: new Map(),
         pagePromises: new Map(),
+        cacheEpoch: 0,
+        feed: null,
+        feedEpoch: 0,
+        feedPreparing: false,
         progressFile: null,
         progressData: { version: 1, books: {} },
         progressDirty: false,
@@ -172,24 +187,76 @@
         els.zoomInBtn.disabled = !hasPages || state.zoom >= ZOOM_OPTIONS.max - 0.0000001;
     }
 
+    // 「连续」模式沿用内部的 fit='width' 标识：页面基准宽度仍按阅读区宽度适配，
+    // 但所有页面上下拼接成一条连续滚动列表。
+    function isContinuousMode() {
+        return state.fit === 'width';
+    }
+
+    function isFeedReady() {
+        return Boolean(isContinuousMode() && state.feed && state.feed.alive && !state.feedPreparing);
+    }
+
+    function updateFitUi() {
+        const continuous = isContinuousMode();
+        els.stage.setAttribute('data-fit', state.fit);
+        els.fitContainBtn.classList.toggle('is-active', !continuous);
+        els.fitWidthBtn.classList.toggle('is-active', continuous);
+        els.fitContainBtn.setAttribute('aria-pressed', String(!continuous));
+        els.fitWidthBtn.setAttribute('aria-pressed', String(continuous));
+        if (els.hintPaged && els.hintContinuous) {
+            els.hintPaged.hidden = continuous;
+            els.hintContinuous.hidden = !continuous;
+        }
+    }
+
     function setFit(mode) {
         if (mode !== 'contain' && mode !== 'width') return;
+        if (!state.archive || state.current < 0) return;
+        const previous = state.fit;
         state.fitEpoch += 1;
-        state.fit = mode;
         state.zoom = 1;
-        els.stage.setAttribute('data-fit', mode);
-        els.fitContainBtn.classList.toggle('is-active', mode === 'contain');
-        els.fitWidthBtn.classList.toggle('is-active', mode === 'width');
-        els.fitContainBtn.setAttribute('aria-pressed', String(mode === 'contain'));
-        els.fitWidthBtn.setAttribute('aria-pressed', String(mode === 'width'));
         state.wheelGate.reset();
-        els.stage.scrollTop = 0;
-        els.stage.scrollLeft = 0;
+
+        if (mode === 'width') {
+            state.fit = 'width';
+            updateFitUi();
+            updateZoomUi();
+            if (previous === 'width' && isFeedReady()) {
+                // 再次点击「连续」：只重置缩放与当前页位置，不重新测量整本书。
+                if (els.feed) els.feed.style.setProperty('--feed-zoom', '1');
+                const feed = state.feed;
+                if (feed) {
+                    feed.metrics = null;
+                    scrollToFeedPage(feed, state.current, { save: false });
+                }
+                return;
+            }
+            if (previous === 'width' && state.feedPreparing) {
+                // 准备过程按最新 state.zoom / state.current 落地。
+                return;
+            }
+            beginContinuousFeed(state.current);
+            return;
+        }
+
+        // 切回「整页」；如果本来就在整页，只重置缩放并回到当前页顶部。
+        state.fit = 'contain';
+        updateFitUi();
         updateZoomUi();
-        if (isPageReady()) {
-            applyPageLayout(null);
+        if (previous === 'width') {
+            abortContinuousFeed({ resetCache: true });
+            els.feed.hidden = true;
+            els.viewport.hidden = false;
+            els.pageLoading.hidden = true;
+            els.pageError.hidden = true;
             els.stage.scrollTop = 0;
             els.stage.scrollLeft = 0;
+            displayPage(state.current);
+        } else {
+            els.stage.scrollTop = 0;
+            els.stage.scrollLeft = 0;
+            if (isPageReady()) applyPageLayout(null);
         }
     }
 
@@ -299,12 +366,29 @@
         const target = clampZoom(nextZoom);
         if (Math.abs(target - state.zoom) < 0.000001) return false;
         const opts = options || {};
-        const applyNow = isPageReady();
-        const anchor = applyNow ? captureZoomAnchor(opts.anchor) : null;
+        const continuous = isContinuousMode();
+        const applyNow = continuous ? isFeedReady() : isPageReady();
+        const anchor = applyNow
+            ? (continuous ? captureFeedZoomAnchor(opts.anchor) : captureZoomAnchor(opts.anchor))
+            : null;
         state.zoom = target;
         state.wheelGate.reset();
         updateZoomUi();
-        if (applyNow) applyPageLayout(anchor);
+        if (continuous) {
+            if (els.feed) els.feed.style.setProperty('--feed-zoom', String(target));
+            const feed = state.feed;
+            if (applyNow && feed) {
+                feed.navOverride = null;
+                feed.metrics = null;
+                restoreFeedAnchor(feed, anchor);
+                feed.lastScrollTop = els.stage.scrollTop;
+                feed.lastMoveAt = 0;
+                feed.velocity = 0;
+                refreshFeedWindow(feed);
+            }
+        } else if (applyNow) {
+            applyPageLayout(anchor);
+        }
         return true;
     }
 
@@ -313,6 +397,10 @@
         if (resizeFrame) return;
         resizeFrame = requestAnimationFrame(() => {
             resizeFrame = 0;
+            if (isContinuousMode()) {
+                resizeContinuousFeed();
+                return;
+            }
             if (!isPageReady()) return;
             // 调整窗口 / 全屏时保持当前 scrollTop / scrollLeft（超出时由浏览器收敛），
             // 不要把旧的阅读位置换算到新尺寸的另一个页内点；重新适配后仍停在页首或原处。
@@ -453,15 +541,20 @@
         }
     }
 
+    function resetPageCache() {
+        state.cacheEpoch += 1;
+        const oldCache = state.pageCache;
+        state.pageCache = new Map();
+        state.pagePromises = new Map();
+        revokeCache(oldCache);
+    }
+
     function invalidateReader() {
         state.session++;
         state.displayToken++;
         state.zoom = 1;
         state.wheelGate.reset();
-        const oldCache = state.pageCache;
-        state.pageCache = new Map();
-        state.pagePromises = new Map();
-        revokeCache(oldCache);
+        abortContinuousFeed({ resetCache: true });
 
         const oldArchive = state.archive;
         state.archive = null;
@@ -478,6 +571,8 @@
         els.pageImage.removeAttribute('src');
         els.pageImage.style.width = '';
         els.pageImage.style.height = '';
+        els.feed.hidden = true;
+        els.viewport.hidden = false;
         els.stage.scrollLeft = 0;
         els.stage.scrollTop = 0;
         els.reader.hidden = true;
@@ -626,13 +721,27 @@
         state.item = item;
         state.current = target;
         state.session++;
+        state.zoom = 1;
+        state.wheelGate.reset();
+        state.fitEpoch += 1;
+        state.displayToken += 1;
+        abortContinuousFeed({ resetCache: true });
 
         updateHeader(fileName, 'ZIP 漫画 · 共 ' + pages.length + ' 页', filePath);
         showReader();
+        updateFitUi();
+        updateZoomUi();
         updateNav();
-        setFit(state.fit);
         saveCurrentProgress();
-        displayPage(target);
+        if (isContinuousMode()) {
+            beginContinuousFeed(target);
+        } else {
+            els.feed.hidden = true;
+            els.viewport.hidden = false;
+            els.stage.scrollLeft = 0;
+            els.stage.scrollTop = 0;
+            displayPage(target);
+        }
 
         if (adjusted) {
             showToast('上次阅读到第 ' + (saved.page + 1) + ' 页，但本 ZIP 只有 ' + pages.length + ' 页，已调整到第 ' + (target + 1) + ' 页。');
@@ -707,6 +816,7 @@
         const archive = state.archive;
         const cache = state.pageCache;
         const promises = state.pagePromises;
+        const cacheEpoch = state.cacheEpoch;
         if (cache.has(index)) return Promise.resolve(cache.get(index).url);
         if (promises.has(index)) return promises.get(index);
         const page = state.pages[index];
@@ -714,13 +824,15 @@
 
         const promise = (async function () {
             const bytes = await archive.readPage(page);
-            if (state.archive !== archive) throw new ZipError('STALE', '漫画已切换');
+            if (state.archive !== archive || cacheEpoch !== state.cacheEpoch) {
+                throw new ZipError('STALE', '漫画已切换');
+            }
             const blob = new Blob(
                 [new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)],
                 { type: mimeTypeForName(page.name) }
             );
             const url = URL.createObjectURL(blob);
-            if (state.archive !== archive) {
+            if (state.archive !== archive || cacheEpoch !== state.cacheEpoch) {
                 URL.revokeObjectURL(url);
                 throw new ZipError('STALE', '漫画已切换');
             }
@@ -732,18 +844,19 @@
         promise.then(
             () => {
                 if (promises.get(index) === promise) promises.delete(index);
-                if (state.archive === archive) prunePageCache();
+                if (state.archive === archive && cacheEpoch === state.cacheEpoch) prunePageCache();
             },
             () => {
                 if (promises.get(index) === promise) promises.delete(index);
-                if (state.archive === archive) prunePageCache();
+                if (state.archive === archive && cacheEpoch === state.cacheEpoch) prunePageCache();
             }
         );
         return promise;
     }
 
     function prunePageCache() {
-        if (!state.archive) return;
+        // 连续模式自己管理保留窗口（视口内多页 + 预加载页），不按单页缓存裁剪。
+        if (!state.archive || isContinuousMode()) return;
         const keep = new Set([state.current - 1, state.current, state.current + 1]);
         for (const [index, entry] of state.pageCache) {
             if (!keep.has(index)) {
@@ -753,7 +866,24 @@
         }
     }
 
+    function releaseCachedPage(index, url) {
+        if (!url) return;
+        const entry = state.pageCache.get(index);
+        if (entry && entry.url === url) state.pageCache.delete(index);
+        let stillUsed = false;
+        for (const current of state.pageCache.values()) {
+            if (current.url === url) {
+                stillUsed = true;
+                break;
+            }
+        }
+        if (!stillUsed) {
+            try { URL.revokeObjectURL(url); } catch (err) { /* ignore */ }
+        }
+    }
+
     function preloadAround(index, archive) {
+        if (isContinuousMode()) return;
         [index + 1, index - 1].forEach((neighbor) => {
             if (archive !== state.archive || neighbor < 0 || neighbor >= state.pages.length) return;
             if (state.pageCache.has(neighbor) || state.pagePromises.has(neighbor)) return;
@@ -780,6 +910,7 @@
     }
 
     async function displayPage(index, options) {
+        if (isContinuousMode()) return;
         if (!state.archive || index < 0 || index >= state.pages.length) return;
         const scrollEdge = options && options.scrollEdge === 'bottom' ? 'bottom' : 'top';
         const fitEpochAtStart = state.fitEpoch;
@@ -863,10 +994,673 @@
         console.warn('[ZIP Reader] 页面显示失败', page && page.name, err);
     }
 
+    // ------------------------------------------------------------------------
+    // 连续滚动（原「宽度」模式）
+    //
+    // 所有页面按窗口宽度适配后上下拼接；图片未加载时先用从文件头读到的宽高比
+    // 预留高度。滚动完全交给浏览器原生处理，滚动位置附近及前进方向上的页面
+    // 会提前读取、解码并保留，避免每翻到一页才加载一张图。
+    // ------------------------------------------------------------------------
+
+    const MAX_FEED_LOADS = 4;
+    const FEED_FALLBACK_RATIO = 1.45;
+
+    function getFeedBaseWidth() {
+        return Math.max(1, els.stage.clientWidth);
+    }
+
+    function abortContinuousFeed(options) {
+        state.feedEpoch += 1;
+        state.feedPreparing = false;
+        const feed = state.feed;
+        if (feed) {
+            feed.alive = false;
+            for (const slot of feed.slots) {
+                slot.loadId += 1;
+                if (slot.img) slot.img.removeAttribute('src');
+            }
+            feed.metrics = null;
+        }
+        state.feed = null;
+        if (els.feed) {
+            els.feed.replaceChildren();
+            els.feed.hidden = true;
+            els.feed.style.removeProperty('--feed-base-width');
+            els.feed.style.removeProperty('--feed-zoom');
+        }
+        if (options && options.resetCache) resetPageCache();
+    }
+
+    async function probeFeedDimensions(archive, pages, epoch) {
+        const ratios = new Array(pages.length).fill(null);
+        for (let i = 0; i < pages.length; i += 1) {
+            if (epoch !== state.feedEpoch || archive !== state.archive || state.fit !== 'width') return null;
+            let dims = null;
+            try {
+                const bytes = await archive.readPage(pages[i]);
+                dims = parseImageDimensions(bytes);
+            } catch (err) {
+                // 单页损坏不阻止整条连续列表建立；滚到它时会显示该页的错误与重试。
+                if (epoch !== state.feedEpoch || archive !== state.archive || state.fit !== 'width') return null;
+                dims = null;
+            }
+            if (epoch !== state.feedEpoch || archive !== state.archive || state.fit !== 'width') return null;
+            if (dims && dims.width > 0 && dims.height > 0) ratios[i] = dims.height / dims.width;
+            els.pageLoadingText.textContent = '正在准备连续滚动… ' + (i + 1) + ' / ' + pages.length + ' 页';
+            // 大书量取尺寸时定期让出事件循环，进度文字和「整页」按钮才能及时响应。
+            if ((i + 1) % 4 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+        const known = ratios.filter((ratio) => Number.isFinite(ratio) && ratio > 0);
+        const fallback = known.length
+            ? known.reduce((sum, ratio) => sum + ratio, 0) / known.length
+            : FEED_FALLBACK_RATIO;
+        for (let i = 0; i < ratios.length; i += 1) {
+            if (!(ratios[i] > 0)) ratios[i] = fallback;
+        }
+        return ratios;
+    }
+
+    async function beginContinuousFeed(target) {
+        if (!state.archive || !state.pages.length) return;
+        state.fit = 'width';
+        state.displayToken += 1;
+        abortContinuousFeed({ resetCache: true });
+        const epoch = state.feedEpoch;
+        const archive = state.archive;
+        const pages = state.pages;
+        state.feedPreparing = true;
+        state.current = clampIndex(Number.isInteger(target) ? target : state.current, pages.length);
+
+        els.pageLoading.hidden = true;
+        els.pageError.hidden = true;
+        els.pageImage.classList.remove('is-ready');
+        els.pageImage.removeAttribute('src');
+        els.viewport.hidden = true;
+        els.feed.hidden = true;
+        els.stage.scrollLeft = 0;
+        els.stage.scrollTop = 0;
+        els.pageLoadingText.textContent = '正在准备连续滚动… 0 / ' + pages.length + ' 页';
+        els.pageLoading.hidden = false;
+        updateFitUi();
+        updateZoomUi();
+        updateNav();
+
+        let ratios = null;
+        try {
+            ratios = await probeFeedDimensions(archive, pages, epoch);
+        } catch (err) {
+            if (epoch !== state.feedEpoch || archive !== state.archive) return;
+            console.warn('[ZIP Reader] 连续滚动准备失败', err);
+            state.feedPreparing = false;
+            els.pageLoading.hidden = true;
+            state.fit = 'contain';
+            state.zoom = 1;
+            updateFitUi();
+            updateZoomUi();
+            els.viewport.hidden = false;
+            displayPage(state.current);
+            showToast('连续滚动准备失败，已切换回整页模式。');
+            return;
+        }
+        if (!ratios || epoch !== state.feedEpoch || archive !== state.archive || state.fit !== 'width') return;
+        state.feedPreparing = false;
+        buildContinuousFeed(archive, ratios);
+    }
+
+    function buildContinuousFeed(archive, ratios) {
+        if (archive !== state.archive || state.fit !== 'width' || !state.pages.length) return;
+        const baseWidth = getFeedBaseWidth();
+        const fragment = document.createDocumentFragment();
+        const slots = [];
+        for (let i = 0; i < state.pages.length; i += 1) {
+            let ratio = Number(ratios[i]);
+            if (!Number.isFinite(ratio) || ratio <= 0.01 || ratio >= 1000) ratio = FEED_FALLBACK_RATIO;
+            const page = state.pages[i];
+            const slot = document.createElement('div');
+            slot.className = 'feed-page';
+            slot.dataset.pageIndex = String(i);
+            slot.style.setProperty('--page-ratio', ratio.toFixed(6));
+            slot.setAttribute('role', 'group');
+            slot.setAttribute('aria-label', '第 ' + (i + 1) + ' 页：' + page.name);
+            const img = document.createElement('img');
+            img.className = 'feed-image';
+            img.alt = '';
+            img.draggable = false;
+            img.decoding = 'async';
+            img.setAttribute('aria-hidden', 'true');
+            slot.appendChild(img);
+            fragment.appendChild(slot);
+            slots.push({
+                index: i,
+                name: page.name,
+                ratio,
+                slot,
+                img,
+                state: 'idle',
+                loadId: 0,
+                errorEl: null
+            });
+        }
+
+        els.feed.replaceChildren(fragment);
+        els.feed.style.setProperty('--feed-base-width', baseWidth.toFixed(2) + 'px');
+        els.feed.style.setProperty('--feed-zoom', String(state.zoom));
+        els.feed.hidden = false;
+        els.viewport.hidden = true;
+        els.pageLoading.hidden = true;
+        els.pageError.hidden = true;
+
+        const now = performance.now();
+        const feed = {
+            archive,
+            epoch: state.feedEpoch,
+            baseWidth,
+            slots,
+            metrics: null,
+            alive: true,
+            direction: 1,
+            lastScrollTop: 0,
+            lastScrollAt: now,
+            lastMoveAt: 0,
+            velocity: 0,
+            scrollRaf: 0,
+            activeSlot: null,
+            resizeAnchor: null,
+            navOverride: null
+        };
+        state.feed = feed;
+
+        const target = clampIndex(state.current, slots.length);
+        state.current = target;
+        feed.metrics = null;
+        const metrics = measureFeedMetrics(feed);
+        els.stage.scrollLeft = 0;
+        const maxScroll = Math.max(0, els.stage.scrollHeight - els.stage.clientHeight);
+        els.stage.scrollTop = Math.min(metrics.offsets[target] || 0, maxScroll);
+        // 若目标页靠近末尾、它的页顶无法滚到视口顶部（页面较短或总高不足），
+        // 浏览器会把 scrollTop 夹到 maxScroll；显式保留请求的目标页，直到用户
+        // 下一次真正滚动。否则「跳页 / End / 续读」会立刻被几何判定覆盖。
+        feed.navOverride = { index: target, scrollTop: els.stage.scrollTop };
+        feed.lastScrollTop = els.stage.scrollTop;
+        feed.lastScrollAt = performance.now();
+        feed.lastMoveAt = 0;
+        updateNav();
+        markFeedCurrentSlot(feed, target);
+        saveCurrentProgress();
+        refreshFeedWindow(feed);
+    }
+
+    function measureFeedMetrics(feed) {
+        if (feed.metrics) return feed.metrics;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        const scrollTop = stage.scrollTop;
+        const count = feed.slots.length;
+        const offsets = new Array(count);
+        const heights = new Array(count);
+        for (let i = 0; i < count; i += 1) {
+            const rect = feed.slots[i].slot.getBoundingClientRect();
+            offsets[i] = rect.top - stageRect.top + scrollTop;
+            heights[i] = rect.height;
+        }
+        const totalHeight = count ? offsets[count - 1] + heights[count - 1] : 0;
+        feed.metrics = { offsets, heights, totalHeight };
+        return feed.metrics;
+    }
+
+    function markFeedCurrentSlot(feed, index) {
+        if (!feed) return;
+        if (feed.activeSlot) feed.activeSlot.slot.removeAttribute('aria-current');
+        const slot = feed.slots[index];
+        if (slot) {
+            slot.slot.setAttribute('aria-current', 'page');
+            feed.activeSlot = slot;
+        }
+    }
+
+    function syncFeedActivePage(feed, metrics) {
+        const stage = els.stage;
+        const count = feed.slots.length;
+        const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
+        let index;
+        if (feed.navOverride) {
+            if (Math.abs(stage.scrollTop - feed.navOverride.scrollTop) < 0.75) {
+                index = clampIndex(feed.navOverride.index, count);
+            } else {
+                feed.navOverride = null;
+            }
+        }
+        if (index === undefined) {
+            // 到末页底部时把最后一页作为当前页：短尾页（或缩小后多页同屏）时，
+            // 它的页顶可能永远滚不到视口顶部，但 End / 下一页 / 续读都应落到它。
+            if (maxScroll > 1 && stage.scrollTop >= maxScroll - 1) index = count - 1;
+            else index = findTopPage(metrics.offsets, metrics.heights, stage.scrollTop);
+        }
+        if (index < 0) return -1;
+        if (index !== state.current) {
+            state.current = index;
+            updateNav();
+            saveCurrentProgress();
+        }
+        markFeedCurrentSlot(feed, index);
+        return index;
+    }
+
+    function refreshFeedWindow(feed) {
+        if (!feed || !feed.alive || feed !== state.feed || !isFeedReady()) return;
+        // 浏览器窗口的尺寸会先于 resize 回调 / ResizeObserver 生效。若此时滚动
+        // 事件抢先触发，不能拿「新视口中心 + 旧布局」去更新锚点，而应先按上次
+        // 正常布局记下的锚点完成宽度重排。
+        if (Math.abs(getFeedBaseWidth() - feed.baseWidth) >= 0.5) {
+            resizeContinuousFeed();
+            return;
+        }
+        const metrics = measureFeedMetrics(feed);
+        const stage = els.stage;
+        const count = feed.slots.length;
+        const scrollTop = stage.scrollTop;
+        const now = performance.now();
+        const dy = scrollTop - feed.lastScrollTop;
+        const elapsed = now - feed.lastScrollAt;
+        if (Math.abs(dy) >= 0.5) {
+            feed.direction = dy > 0 ? 1 : -1;
+            feed.lastMoveAt = now;
+            if (elapsed > 0.5) feed.velocity = Math.abs(dy) / elapsed;
+        } else if (now - feed.lastMoveAt > 200) {
+            feed.velocity = 0;
+        }
+        feed.lastScrollTop = scrollTop;
+        feed.lastScrollAt = now;
+        // 一个普通滚轮格（约 100px）或更长的滚动条拖动直接按快速处理；
+        // 触控板的小步长连续事件则看最近速度。
+        const fast = Math.abs(dy) >= 24 ||
+            (now - feed.lastMoveAt < 180 && feed.velocity >= 0.8);
+
+        syncFeedActivePage(feed, metrics);
+
+        const range = findVisibleRange(metrics.offsets, metrics.heights, scrollTop, stage.clientHeight);
+        let first = range.start;
+        let last = range.end;
+        if (last < first) {
+            first = clampIndex(state.current, count);
+            last = first;
+        }
+        const plan = buildPreloadPlan({
+            count,
+            first,
+            last,
+            direction: feed.direction,
+            fast
+        });
+
+        for (let i = 0; i < count; i += 1) {
+            const slot = feed.slots[i];
+            if (slot.state === 'loaded' && (i < plan.keepStart || i > plan.keepEnd)) {
+                evictFeedSlot(feed, i);
+            }
+        }
+
+        let inFlight = 0;
+        for (const slot of feed.slots) {
+            if (slot.state === 'loading') inFlight += 1;
+        }
+        for (const index of plan.loadOrder) {
+            if (inFlight >= MAX_FEED_LOADS) break;
+            const slot = feed.slots[index];
+            if (!slot || slot.state !== 'idle') continue;
+            inFlight += 1;
+            loadFeedPage(feed, index);
+        }
+        // 正常布局下的视口顶部锚点。窗口尺寸变化发生在两次布局之间，resize
+        // 回调只能从这里恢复原来的阅读位置（尤其是放大后横向平移的位置）。
+        let stableAnchor = captureFeedTopAnchor(feed);
+        if (!stableAnchor) stableAnchor = captureFeedCenterAnchor(feed);
+        feed.resizeAnchor = stableAnchor;
+    }
+
+    function handleFeedScroll() {
+        const feed = state.feed;
+        if (!feed || !feed.alive || !isFeedReady()) return;
+        if (feed.scrollRaf) return;
+        feed.scrollRaf = requestAnimationFrame(() => {
+            feed.scrollRaf = 0;
+            if (feed !== state.feed || !feed.alive || !isFeedReady()) return;
+            refreshFeedWindow(feed);
+        });
+    }
+
+    function decodeFeedImage(img) {
+        if (typeof img.decode === 'function') return img.decode();
+        return new Promise((resolve, reject) => {
+            const onLoad = () => { cleanup(); resolve(); };
+            const onError = () => { cleanup(); reject(new Error('图片解码失败')); };
+            const cleanup = () => {
+                img.removeEventListener('load', onLoad);
+                img.removeEventListener('error', onError);
+            };
+            if (img.complete && img.naturalWidth > 0) {
+                resolve();
+                return;
+            }
+            img.addEventListener('load', onLoad, { once: true });
+            img.addEventListener('error', onError, { once: true });
+        });
+    }
+
+    async function loadFeedPage(feed, index) {
+        if (!feed || !feed.alive || feed !== state.feed || !isFeedReady()) return;
+        const slot = feed.slots[index];
+        if (!slot || slot.state !== 'idle') return;
+        slot.state = 'loading';
+        const loadId = ++slot.loadId;
+        slot.slot.classList.add('is-loading');
+        slot.slot.setAttribute('aria-busy', 'true');
+        if (slot.errorEl) {
+            slot.errorEl.remove();
+            slot.errorEl = null;
+        }
+
+        const isCurrent = () => feed.alive &&
+            feed === state.feed &&
+            feed.epoch === state.feedEpoch &&
+            loadId === slot.loadId;
+
+        let url = null;
+        try {
+            url = await getPageUrl(index);
+            if (!isCurrent()) {
+                releaseCachedPage(index, url);
+                return;
+            }
+            slot.img.src = url;
+            await decodeFeedImage(slot.img);
+            if (!isCurrent()) {
+                slot.img.removeAttribute('src');
+                releaseCachedPage(index, url);
+                return;
+            }
+            const naturalWidth = slot.img.naturalWidth;
+            const naturalHeight = slot.img.naturalHeight;
+            if (!(naturalWidth > 0) || !(naturalHeight > 0)) {
+                throw new ZipError('IMAGE_DECODE_FAILED', '图片解码失败');
+            }
+            const naturalRatio = naturalHeight / naturalWidth;
+            if (Math.abs(naturalRatio - slot.ratio) > 0.0005) {
+                applyFeedRatio(feed, index, naturalRatio);
+            }
+            if (!isCurrent()) {
+                slot.img.removeAttribute('src');
+                releaseCachedPage(index, url);
+                return;
+            }
+            slot.state = 'loaded';
+            slot.slot.classList.remove('is-loading', 'is-error');
+            slot.slot.classList.add('is-loaded');
+            slot.slot.setAttribute('aria-busy', 'false');
+            refreshFeedWindow(feed);
+        } catch (err) {
+            if (!isCurrent()) {
+                slot.img.removeAttribute('src');
+                if (url) releaseCachedPage(index, url);
+                return;
+            }
+            slot.img.removeAttribute('src');
+            if (url) releaseCachedPage(index, url);
+            slot.state = 'error';
+            slot.slot.classList.remove('is-loading', 'is-loaded');
+            slot.slot.classList.add('is-error');
+            slot.slot.setAttribute('aria-busy', 'false');
+            showFeedPageError(feed, slot, err);
+            refreshFeedWindow(feed);
+        }
+    }
+
+    function showFeedPageError(feed, slot, err) {
+        if (slot.errorEl) slot.errorEl.remove();
+        const box = document.createElement('div');
+        box.className = 'feed-error';
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const icon = document.createElementNS(svgNS, 'svg');
+        icon.setAttribute('class', 'icon');
+        icon.setAttribute('aria-hidden', 'true');
+        const use = document.createElementNS(svgNS, 'use');
+        use.setAttribute('href', '#i-warning');
+        icon.appendChild(use);
+        const message = document.createElement('p');
+        message.textContent = describePageError(err, { name: slot.name });
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'feed-retry';
+        retry.textContent = '重试这一页';
+        retry.addEventListener('click', () => { retryFeedPage(feed, slot.index); });
+        box.append(icon, message, retry);
+        slot.slot.appendChild(box);
+        slot.errorEl = box;
+        console.warn('[ZIP Reader] 连续模式页面加载失败', slot.name, err);
+    }
+
+    function retryFeedPage(feed, index) {
+        if (!feed || !feed.alive || feed !== state.feed || !isFeedReady()) return;
+        const slot = feed.slots[index];
+        if (!slot || slot.state === 'loading' || slot.state === 'loaded') return;
+        if (slot.errorEl) {
+            slot.errorEl.remove();
+            slot.errorEl = null;
+        }
+        const cached = state.pageCache.get(index);
+        if (cached) releaseCachedPage(index, cached.url);
+        state.pagePromises.delete(index);
+        slot.loadId += 1;
+        slot.state = 'idle';
+        slot.slot.classList.remove('is-error');
+        slot.slot.setAttribute('aria-busy', 'false');
+        refreshFeedWindow(feed);
+    }
+
+    function evictFeedSlot(feed, index) {
+        const slot = feed.slots[index];
+        if (!slot || slot.state !== 'loaded') return;
+        slot.loadId += 1;
+        slot.img.removeAttribute('src');
+        slot.slot.classList.remove('is-loaded', 'is-loading');
+        slot.slot.setAttribute('aria-busy', 'false');
+        slot.state = 'idle';
+        const cached = state.pageCache.get(index);
+        if (cached) releaseCachedPage(index, cached.url);
+    }
+
+    function applyFeedRatio(feed, index, ratio) {
+        const slot = feed.slots[index];
+        if (!slot) return;
+        if (!Number.isFinite(ratio) || ratio < 0.01 || ratio >= 1000) return;
+        if (Math.abs(slot.ratio - ratio) < 0.0005) return;
+        let anchor = null;
+        if (isFeedReady() && feed === state.feed) {
+            anchor = captureFeedTopAnchor(feed);
+            if (!anchor) anchor = captureFeedCenterAnchor(feed);
+        }
+        slot.ratio = ratio;
+        slot.slot.style.setProperty('--page-ratio', ratio.toFixed(6));
+        feed.metrics = null;
+        if (anchor) restoreFeedAnchor(feed, anchor);
+        feed.lastScrollTop = els.stage.scrollTop;
+        feed.lastMoveAt = 0;
+        feed.velocity = 0;
+        refreshFeedWindow(feed);
+    }
+
+    function clamp01(value) {
+        return Math.min(1, Math.max(0, value));
+    }
+
+    // 记下视口内某个客户端坐标对应的页面及其页内相对位置（0–1）。
+    // 窗口调整为阅读位置、缩放为指针锚点、以及页面实际比例修正时共用。
+    function captureFeedAnchorAtClientPoint(feed, clientX, clientY) {
+        if (!feed || !feed.alive || !isFeedReady()) return null;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        if (!(clientX >= stageRect.left && clientX <= stageRect.left + stage.clientWidth &&
+            clientY >= stageRect.top && clientY <= stageRect.top + stage.clientHeight)) {
+            return null;
+        }
+        const metrics = measureFeedMetrics(feed);
+        const contentY = stage.scrollTop + (clientY - stageRect.top);
+        const index = findPageAtOffset(metrics.offsets, metrics.heights, contentY);
+        if (index < 0) return null;
+        const rect = feed.slots[index].slot.getBoundingClientRect();
+        if (!(rect.width > 0) || !(rect.height > 0)) return null;
+        if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+        return {
+            index,
+            fx: clamp01((clientX - rect.left) / rect.width),
+            fy: clamp01((clientY - rect.top) / rect.height),
+            clientX,
+            clientY
+        };
+    }
+
+    function captureFeedZoomAnchor(point) {
+        if (!isFeedReady()) return null;
+        const feed = state.feed;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        const centerX = stageRect.left + stage.clientWidth / 2;
+        const centerY = stageRect.top + stage.clientHeight / 2;
+        let clientX = centerX;
+        let clientY = centerY;
+        if (point && Number.isFinite(point.clientX) && Number.isFinite(point.clientY)) {
+            clientX = point.clientX;
+            clientY = point.clientY;
+        }
+        let anchor = captureFeedAnchorAtClientPoint(feed, clientX, clientY);
+        if (!anchor && (clientX !== centerX || clientY !== centerY)) {
+            anchor = captureFeedAnchorAtClientPoint(feed, centerX, centerY);
+        }
+        return anchor;
+    }
+
+    function captureFeedTopAnchor(feed) {
+        if (!feed || !feed.alive) return null;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        return captureFeedAnchorAtClientPoint(
+            feed,
+            stageRect.left + stage.clientWidth / 2,
+            stageRect.top + 1
+        );
+    }
+
+    function captureFeedCenterAnchor(feed) {
+        if (!feed || !feed.alive) return null;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        return captureFeedAnchorAtClientPoint(
+            feed,
+            stageRect.left + stage.clientWidth / 2,
+            stageRect.top + stage.clientHeight / 2
+        );
+    }
+
+    // targetPoint 可选：缩放时锚点要回到原来的指针屏幕坐标；窗口宽度变化时，
+    // 原来视口中心的那个页面点应回到新视口的中心，而不是留在旧宽度下的屏幕 x。
+    function restoreFeedAnchor(feed, anchor, targetPoint) {
+        if (!feed || !feed.alive || !anchor) return;
+        const slot = feed.slots[anchor.index];
+        if (!slot) return;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        const rect = slot.slot.getBoundingClientRect();
+        if (!(rect.width > 0) || !(rect.height > 0)) return;
+        const targetX = targetPoint && Number.isFinite(targetPoint.clientX)
+            ? targetPoint.clientX
+            : anchor.clientX;
+        const targetY = targetPoint && Number.isFinite(targetPoint.clientY)
+            ? targetPoint.clientY
+            : anchor.clientY;
+        const contentLeft = stage.scrollLeft + rect.left - stageRect.left;
+        const contentTop = stage.scrollTop + rect.top - stageRect.top;
+        const targetLeft = contentLeft + anchor.fx * rect.width - (targetX - stageRect.left);
+        const targetTop = contentTop + anchor.fy * rect.height - (targetY - stageRect.top);
+        stage.scrollLeft = Math.max(0, targetLeft);
+        stage.scrollTop = Math.max(0, targetTop);
+    }
+
+    function scrollToFeedPage(feed, index, options) {
+        if (!feed || !feed.alive || feed !== state.feed || !isFeedReady()) return;
+        const target = clampIndex(index, feed.slots.length);
+        if (target < 0) return;
+        const metrics = measureFeedMetrics(feed);
+        const stage = els.stage;
+        stage.scrollLeft = 0;
+        const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
+        stage.scrollTop = Math.min(metrics.offsets[target] || 0, maxScroll);
+        feed.navOverride = { index: target, scrollTop: stage.scrollTop };
+        feed.direction = 1;
+        feed.velocity = 0;
+        feed.lastMoveAt = 0;
+        feed.lastScrollTop = stage.scrollTop;
+        feed.lastScrollAt = performance.now();
+        state.current = target;
+        updateNav();
+        markFeedCurrentSlot(feed, target);
+        if (!options || options.save !== false) saveCurrentProgress();
+        refreshFeedWindow(feed);
+    }
+
+    function resizeContinuousFeed() {
+        const feed = state.feed;
+        if (!feed || !feed.alive || !isFeedReady()) return;
+        const newBaseWidth = getFeedBaseWidth();
+        if (Math.abs(newBaseWidth - feed.baseWidth) < 0.5) {
+            // 仅高度变化时不必重排页面宽度，但可见范围可能变大 / 变小，
+            // 需要刷新预加载与淘汰窗口（否则新露出的页会停在未加载占位）。
+            refreshFeedWindow(feed);
+            return;
+        }
+        // 优先用上一次正常布局时记下的锚点：进入 resize 回调时 stage 已经是
+        // 新宽度，此时再量「当前视口中心」拿到的是新位置，而不是原阅读位置。
+        let anchor = feed.resizeAnchor;
+        let anchorAtTop = Boolean(anchor);
+        if (!anchor) anchor = captureFeedTopAnchor(feed);
+        if (!anchor) {
+            anchorAtTop = false;
+            anchor = captureFeedCenterAnchor(feed);
+        }
+        feed.baseWidth = newBaseWidth;
+        els.feed.style.setProperty('--feed-base-width', newBaseWidth.toFixed(2) + 'px');
+        feed.metrics = null;
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        if (anchor) {
+            const targetY = anchorAtTop
+                ? stageRect.top + 1
+                : stageRect.top + stage.clientHeight / 2;
+            restoreFeedAnchor(feed, anchor, {
+                clientX: stageRect.left + stage.clientWidth / 2,
+                clientY: targetY
+            });
+        }
+        feed.lastScrollTop = els.stage.scrollTop;
+        feed.lastMoveAt = 0;
+        feed.velocity = 0;
+        refreshFeedWindow(feed);
+    }
+
     function goToPage(index, options) {
         if (!state.archive || !state.pages.length) return;
         if (!Number.isInteger(index) || index < 0 || index >= state.pages.length) return;
         if (!options || options.resetWheel !== false) state.wheelGate.reset();
+        if (isContinuousMode()) {
+            if (isFeedReady()) {
+                scrollToFeedPage(state.feed, index, options);
+            } else if (state.feedPreparing) {
+                // 连续模式仍在量取页面尺寸：先记下目标页，准备完成后直接落到那里。
+                state.current = index;
+                updateNav();
+                saveCurrentProgress();
+            }
+            return;
+        }
         displayPage(index, options);
     }
 
@@ -875,9 +1669,10 @@
         goToPage(state.current + delta, options);
     }
 
-    // 当前页超出阅读区时允许滚轮先滚动页面：适合宽度下的长页、以及两种模式下放大后的页面。
+    // 「整页」模式下，当前页超出阅读区时允许滚轮先滚动页面。
     // 页面完全放得下时，把滚动量交给翻页判定。
     function canScrollStage(direction) {
+        if (isContinuousMode()) return false;
         if (!els.pageError.hidden) return false;
         const stage = els.stage;
         // 用图片自身的实际位置判断是否真的超出阅读区。不能只看图片高度：
@@ -899,6 +1694,9 @@
     function handleStageWheel(event) {
         if (!state.archive || state.current < 0 || els.reader.hidden) return;
         if (event.defaultPrevented) return;
+        // 连续模式完全交给浏览器原生滚动；Ctrl / Meta + 滚轮由 window 上的
+        // handleZoomWheel 拦截并缩放页面，不在这里做翻页判定。
+        if (isContinuousMode()) return;
         if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
         if (Math.abs(event.deltaY) < 0.5) return;
         if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
@@ -954,6 +1752,10 @@
 
     function retryCurrentPage() {
         if (!state.archive || state.current < 0) return;
+        if (isContinuousMode()) {
+            if (isFeedReady()) retryFeedPage(state.feed, state.current);
+            return;
+        }
         const index = state.current;
         const cached = state.pageCache.get(index);
         if (cached) {
@@ -968,7 +1770,9 @@
     function restartReading() {
         if (!state.archive || !state.pages.length) return;
         state.wheelGate.reset();
-        if (state.current === 0) {
+        if (isContinuousMode()) {
+            goToPage(0);
+        } else if (state.current === 0) {
             els.stage.scrollTop = 0;
             els.stage.scrollLeft = 0;
             saveCurrentProgress();
@@ -1009,6 +1813,7 @@
         els.retryPageBtn.addEventListener('click', () => { retryCurrentPage(); });
         els.pageImage.addEventListener('dragstart', (event) => { event.preventDefault(); });
         els.stage.addEventListener('wheel', handleStageWheel, { passive: false });
+        els.stage.addEventListener('scroll', handleFeedScroll, { passive: true });
         window.addEventListener('wheel', handleZoomWheel, { passive: false });
         window.addEventListener('resize', handleWindowResize);
         if (typeof ResizeObserver === 'function') {
@@ -1022,6 +1827,10 @@
             const target = event.target;
             const tag = target && target.tagName ? target.tagName : '';
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+            // 焦点在按钮 / 链接上时，空格应激活该控件（例如页内「重试这一页」），
+            // 而不是被页面快捷键抢走变成「下一页」。
+            if (event.key === ' ' && target && typeof target.closest === 'function' &&
+                target.closest('button, a, input, textarea, select, [contenteditable]')) return;
 
             let handled = true;
             if (event.key === 'ArrowLeft' || event.key === 'PageUp') {

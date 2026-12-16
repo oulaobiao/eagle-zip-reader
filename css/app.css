@@ -382,6 +382,7 @@ button:disabled {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+    overscroll-behavior: contain;
     background: radial-gradient(ellipse at 50% 35%, var(--stage-glow) 0%, var(--stage) 72%);
     scrollbar-color: #465062 transparent;
     scrollbar-width: thin;
@@ -389,6 +390,7 @@ button:disabled {
 
 .stage::-webkit-scrollbar {
     width: 10px;
+    height: 10px;
 }
 
 .stage::-webkit-scrollbar-thumb {
@@ -428,14 +430,122 @@ button:disabled {
 }
 
 .stage[data-fit="width"] {
-    /* 为纵向滚动条预留固定空间，避免缩放导致滚动条出现 / 消失时宽度基准跳动。 */
+    /* 连续模式下按阅读区宽度计算页面基准宽度；预留纵向滚动条，避免它出现 /
+       消失时页面宽度跳动。 */
     scrollbar-gutter: stable;
 }
 
-.stage[data-fit="width"] .viewport {
-    height: auto;
-    min-height: 100%;
-    padding: 0 0 28px;
+/* -------------------------------------------------------------------------- */
+/* Continuous scroll mode                                                     */
+/* -------------------------------------------------------------------------- */
+
+.feed {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: max-content;
+    min-width: 100%;
+    margin: 0 auto;
+    padding: 0;
+}
+
+.feed-page {
+    position: relative;
+    flex: 0 0 auto;
+    width: calc(var(--feed-base-width, 100px) * var(--feed-zoom, 1));
+    height: calc(var(--feed-base-width, 100px) * var(--feed-zoom, 1) * var(--page-ratio, 1.45));
+    overflow: hidden;
+    background: #0b0e13;
+}
+
+.feed-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    opacity: 0;
+    user-select: none;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    transition: opacity 110ms ease;
+}
+
+.feed-page.is-loaded .feed-image {
+    opacity: 1;
+}
+
+/* 正在读取 / 解码的页面：在预留好的页面高度中央显示一个小转圈，
+   不会出现整页遮罩，也不会改变滚动高度。 */
+.feed-page.is-loading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    border-top-color: #8bb6ff;
+    border-radius: 50%;
+    animation: spin 0.78s linear infinite;
+}
+
+.feed-error {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 28px;
+    background: rgba(9, 11, 16, 0.95);
+    color: #edf1f7;
+    text-align: center;
+}
+
+.feed-error .icon {
+    width: 28px;
+    height: 28px;
+    color: #ffaaaa;
+    stroke-width: 1.6;
+}
+
+.feed-error p {
+    max-width: 500px;
+    margin: 0;
+    color: #aeb7c5;
+    font-size: 12.5px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.feed-retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--raised);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.feed-retry:hover {
+    background: var(--hover);
+}
+
+.feed-retry:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .overlay {

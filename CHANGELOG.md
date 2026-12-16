@@ -4,6 +4,44 @@ All notable changes to Eagle ZIP Comic Reader are documented here. The format fo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-17
+
+Replaces the former **Fit width** reading mode with seamless vertical **Continuous** scrolling, and keeps the default **Fit page** mode and the zoom features from 0.3.0.
+
+### Added
+
+- **Continuous reading mode** (the toolbar's former 宽度 button is now labelled **连续**): every page is fitted to the reading-area width and stacked top to bottom with zero gaps. Plain wheel, trackpad, and scrollbar input scroll the whole strip natively; there is no page-boundary wheel interception and no per-page loading overlay.
+- **Ahead-of-viewport preloading and eviction:**
+  - When entering Continuous mode, each page is read once to parse its image header, so every page height is reserved before decoding.
+  - Visible pages load first. At rest the reader preloads 4 pages ahead and 2 behind; during fast scrolling it focuses 6 pages in the scroll direction. The retained window is about "visible pages + 7 ahead + 3 behind"; pages leaving the window have their object URL revoked and their images released.
+  - Loads are limited to 4 concurrent pages. Far jumps load the destination neighbourhood in parallel; visible pages are loaded before the forward buffer. For normal-orientation images, loading never changes reserved page geometry, so scroll position stays stable.
+- **Current-page tracking in Continuous mode:** the page at the top of the viewport determines the footer page number, page path, previous/next button states, and saved progress as the user scrolls; at the bottom of the book the last page is current. All page-jump controls land at the target page (its top where reachable).
+- **Zoom in Continuous mode:** Ctrl/Cmd + wheel and the toolbar buttons scale the whole stitched column from 50% to 400%. Pointer/centre anchors work on both axes; at 50% the column is centred, above 100% it can be panned horizontally. Zoom persists across scrolling, page jumps, and Start over; mode changes, refresh, and reopening reset it to 100%.
+- **Stable resize/fullscreen anchoring:** the reading position at the top centre of the viewport is preserved across width changes, including the horizontal position when zoomed, and the current page and zoom are kept.
+- **Per-page error states:** a failed page shows an in-slot error card with retry; other pages stay readable. A page whose header could not be parsed uses an estimated height and corrects to its real ratio after loading while preserving the top reading position.
+- **New pure modules and unit tests:** `js/image-size.js` (PNG / JPEG / WebP header dimensions, 5 tests) and `js/continuous-scroll.js` (page geometry, active page, preload plan, 8 tests). The Node suite is now 38 tests.
+- **Browser verification and documentation:** a temporary CDP Chrome harness (11 scenarios, 379 assertions) covering real trusted wheel input, slow loading, zoom anchors, resize, errors, short-page tails, height-only resize, and paged regressions; updated screenshots (`docs/screenshots/continuous.png`, `fit-page.png`, `zoom.png`) and testing notes.
+
+### Changed
+
+- **Fit width is now Continuous:** the toolbar label, titles, footer hint, page rendering, wheel handling, and README wording changed accordingly. The internal fit id remains `width`; visually the old single-page fit-width layout is gone.
+- In Continuous mode, plain wheel input is always native scrolling and never turns a page. Previous/next buttons and page-navigation keys (`←`/`→`, PageUp/PageDown/Space, Home/End), page jumps, and Start over navigate by page tops. Fit page wheel turning, trackpad momentum suppression, and boundary turns while zoomed are unchanged.
+- Progress is still one page number per Eagle item. Continuous mode records the page at the viewport top; reopening starts at that page's top rather than an exact pixel offset.
+- Memory policy differs by mode: Fit page keeps the current page and neighbors; Continuous keeps the bounded preload/retention window instead of only adjacent pages.
+- Reopening the plugin still starts in Fit page at 100%; Continuous mode is kept within the current window session (including refresh and mode switches), not across restarts.
+- Version bumped to `0.4.0` in the Eagle manifest and `package.json`. README (Chinese and English), requirements baseline, demo notes, contribution guide, and security policy were updated.
+
+### Fixed
+
+- **Short / unreachable page tops (found in pre-release review):** with a short last page (or when several pages fit the viewport at 50% zoom), page tops in the tail cannot reach the viewport top. `End`, page jumps, Next/Prev, and reload-resume now keep the requested page as current at the clamped bottom position until the next scroll; reaching the bottom naturally makes the last page current. When the whole book is shorter than the viewport, page-by-page navigation still updates the current page explicitly. Added the `continuous-short` harness scenario (30 checks) plus the reviewer's 11-check reproduction.
+- **Height-only window resize:** growing/shrinking the window without changing its width now refreshes the visible range and preload/eviction window, so newly exposed pages are loaded. Added `continuous-height` (8 checks).
+- **Space on focused buttons:** pressing Space while the in-page Retry button (or a toolbar button) has focus now activates that control instead of being intercepted as "next page". `continuous-errors` now retries via Space (15 checks).
+- **EXIF-rotated images:** documented rather than header-parsed. Image dimensions come from raw file headers; Orientation 5–8 JPEG/WebP files self-correct to the decoded display ratio via `naturalWidth / naturalHeight` after loading while keeping the viewport top. This edge case is listed in the README limitations.
+
+### Security
+
+- No change to the local-only, read-only model: no network requests, no extraction to disk, and no modification of ZIP files or Eagle items. Continuous entry performs one additional sequential read pass per page to measure dimensions; its bytes are verified and discarded, not cached. Preloaded image bytes stay in memory only within the bounded window described above.
+
 ## [0.3.0] - 2026-12-16
 
 Adds Ctrl/Cmd + wheel page zoom on top of the wheel page turning from 0.2.0.

@@ -41,7 +41,7 @@ body:
     attributes:
       label: "Plugin version / 插件版本"
       description: "The release name or the version in manifest.json. / Release 名称或 manifest.json 中的版本。"
-      placeholder: "e.g. v0.3.0"
+      placeholder: "e.g. v0.4.0"
     validations:
       required: true
 

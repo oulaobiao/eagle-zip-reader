@@ -10,14 +10,14 @@
 
 ## 内容与原创声明
 
-这本小书共 **6 页**：5 页 900×1350 的竖版页面，加上第 4 页一张 **900×2300 的长图**，专门用来体验「适合宽度」滚动与滚轮翻页。每页的构图、配色和场景都不同：
+这本小书共 **6 页**：5 页 900×1350 的竖版页面，加上第 4 页一张 **900×2300 的长图**，用来体验「连续」模式的整本拼接滚动，以及放大后查看长图细节。每页的构图、配色和场景都不同：
 
 | # | ZIP 内文件名 | 标题 | 尺寸 | 格式 | 画面 |
 | --- | --- | --- | --- | --- | --- |
 | 01 | `01_cover.png` | The Quiet Lighthouse / 安静灯塔 | 900×1350 | PNG | 封面：深蓝月夜、灯塔光束、守灯人的小屋、亮着灯的小帆船 |
 | 02 | `02_the_moon_keeps_watch.jpg` | The Moon Keeps Watch / 月亮守夜 | 900×1350 | JPEG | 暖纸上的拱形夜景：满月、倒影、礁石上的小灯塔与归舟 |
 | 03 | `03_the_keepers_light.webp` | The Keeper's Light / 守灯的人 | 900×1350 | WebP | 守灯人的房间：圆窗外是夜海，窗台上睡着一只猫，还有台灯、书桌、地毯与盆栽 |
-| 04 | `04_the_long_way_home.webp` | The Long Way Home / 慢慢回家 | **900×2300** | WebP | 长图：从星空、灯塔、海面一路下沉到水下的鲸鱼与海底的星光；适合宽度演示页 |
+| 04 | `04_the_long_way_home.webp` | The Long Way Home / 慢慢回家 | **900×2300** | WebP | 长图：从星空、灯塔、海面一路下沉到水下的鲸鱼与海底的星光；连续滚动与放大演示页 |
 | 05 | `05_the_whales_song.jpg` | The Whale's Song / 鲸鱼之歌 | 900×1350 | JPEG | 暮色海面：鲸鱼喷出的水柱化成星与音符，小船上亮着一盏灯 |
 | 06 | `06_good_morning_little_light.webp` | Good Morning, Little Light / 早安，小灯 | 900×1350 | WebP | 日出终章：太阳、归航的帆船、灯塔、挥别的鲸尾与 THE END |
 
@@ -36,10 +36,10 @@
 
 ### 推荐演示路线
 
-- **适合整页**：用 `←` / `→`、`PageUp` / `PageDown`、`空格` 或工具栏按钮逐页看完 01–06；`Home` / `End` 跳到首末页；`F` 进入 / 退出全屏（`Esc` 退出全屏，不关闭窗口）。也可以在页脚输入页码后按 `Enter` 跳转。
-- **放大看细节（v0.3.0 及更新版本）**：在任意一页按住 `Ctrl` 向上滚轮放大，再向下滚轮缩小。指针在页面上时缩放以指针位置为锚点；工具栏的百分比会实时更新，旁边的 − / + 按钮可步进，点击高亮的百分比恢复 100%。放大后用不按 Ctrl 的滚轮可以纵向滚动当前页，到边界后再翻页。也可以在第 4 页切到适合宽度后放大，观察长图在两种适合方式下的缩放与边界翻页。完整的缩放规则见根目录 README 的「缩放」。
-- **长图滚动（v0.2.0 及更新版本）**：翻到第 4 页《The Long Way Home》，切到 **适合宽度**。这张 900×2300 的长图高于阅读区，滚轮 / 触控板会先**原生滚动当前长页**；滚到底部后继续向下滚，会翻到第 5 页并显示其顶部；在第 5 页顶部继续向上滚，会翻回第 4 页并定位到长页底部，方便连续回读。切回 **适合整页** 时，100% 下整页能完全放下的页面滚轮会直接翻页；触控板一次手势最多翻一页，不会因惯性连翻多页。完整的滚轮规则见根目录 README 的「滚轮滑动翻页」。
-- 旧版本若只有整页 / 适合宽度与键盘按钮翻页，也仍可在适合宽度下滚动第 4 页，再用按钮或方向键翻页。
+- **整页**：用 `←` / `→`、`PageUp` / `PageDown`、`空格` 或工具栏按钮逐页看完 01–06；`Home` / `End` 跳到首末页；`F` 进入 / 退出全屏（`Esc` 退出全屏，不关闭窗口）。也可以在页脚输入页码后按 `Enter` 跳转。
+- **连续滚动（v0.4.0 及更新版本）**：点击工具栏的 **连续**。六页会按窗口宽度无缝拼接成一条长卷，滚轮 / 触控板 / 滚动条都是原生滚动；快速滑动时前后页面会提前加载，当前页随视口顶部更新。页脚的上一页 / 下一页、方向键、PageUp / PageDown、Home / End、页码跳转与「从头开始」会跳到目标页顶部；滚轮本身不会翻页。想重看封面时点「从头开始」。
+- **放大看细节（v0.3.0 及更新版本）**：在任意一页或连续模式中按住 `Ctrl` 向上滚轮放大，再向下滚轮缩小。指针在页面上时缩放以指针位置为锚点；工具栏的百分比会实时更新，旁边的 − / + 按钮可步进，点击高亮的百分比恢复 100%。整页模式下，不按 Ctrl 的滚轮先纵向滚动当前页，到边界后再翻页；连续模式下不按 Ctrl 的滚轮始终是原生滚动整条长卷。可以在连续模式放大第 4 页长图，再用横向滚动条查看左右部分。完整的缩放与滚动规则见根目录 README 的「缩放」与「滚轮滚动与翻页」。
+- **旧版本的边界翻页**：v0.2.0–v0.3.0 的「适合宽度」是在当前长页内滚到底后再翻到下一页；v0.4.0 起「宽度」已改为上下页拼接的「连续」模式，滚到底就是最后一页，不再逐页翻页。
 - 不在 Eagle 里也可以先看效果：总览见 [`preview/contact-sheet.jpg`](preview/contact-sheet.jpg)；运行脚本后，`samples/pages/` 里有六张单页原图。
 
 ## ZIP 内容与校验
@@ -115,4 +115,4 @@ python samples/make_demo.py --verify         # 不绘制，只校验现有的 pa
 
 ## English at a glance
 
-*The Quiet Lighthouse* is an original six-page geometric picture book made for this project: five 900×1350 pages and one tall 900×2300 page (#04, made for fit-width scrolling with a single-page ZIP reader). Everything is drawn offline by `make_demo.py` using only Pillow primitives and system fonts; no stock images, third-party art, real manga/anime characters, trademarks, or network assets are used. The bundled `eagle-zip-reader-demo.zip` contains exactly the six pages at its root in natural `01`–`06` order (PNG, JPEG and WebP; ≈2.57 MiB; SHA-256 `333a87959323cbaf43a306a1ebd4ee598d91afc2b220ebb4a61962b14d50f6e0`). Import the ZIP into Eagle as a regular item, select it, press `P`, and open **ZIP 漫画阅读器**. The demo artwork and generator are released under the repository's MIT License. See the Chinese sections above for page-by-page details, rebuild instructions and font notes.
+*The Quiet Lighthouse* is an original six-page geometric picture book made for this project: five 900×1350 pages and one tall 900×2300 page (#04, made for trying continuous scrolling and zooming in the ZIP reader). Everything is drawn offline by `make_demo.py` using only Pillow primitives and system fonts; no stock images, third-party art, real manga/anime characters, trademarks, or network assets are used. The bundled `eagle-zip-reader-demo.zip` contains exactly the six pages at its root in natural `01`–`06` order (PNG, JPEG and WebP; ≈2.57 MiB; SHA-256 `333a87959323cbaf43a306a1ebd4ee598d91afc2b220ebb4a61962b14d50f6e0`). Import the ZIP into Eagle as a regular item, select it, press `P`, and open **ZIP 漫画阅读器**. The demo artwork and generator are released under the repository's MIT License. See the Chinese sections above for page-by-page details, rebuild instructions and font notes.

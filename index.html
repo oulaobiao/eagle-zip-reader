@@ -84,14 +84,14 @@
             <button id="reloadSelectionBtn" class="icon-btn" type="button" title="重新读取 Eagle 当前选中的 ZIP" aria-label="重新读取 Eagle 当前选中的 ZIP">
                 <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
             </button>
-            <div class="segmented" role="group" aria-label="显示比例">
-                <button id="fitContainBtn" class="segment" type="button" data-fit="contain" title="适合整页：完整显示整页并重置缩放；滚轮可翻页" aria-pressed="true">
+            <div class="segmented" role="group" aria-label="阅读方式">
+                <button id="fitContainBtn" class="segment" type="button" data-fit="contain" title="整页：一次显示一页，滚轮翻页并重置缩放" aria-pressed="true">
                     <svg class="icon" aria-hidden="true"><use href="#i-fit-page"></use></svg>
                     <span>整页</span>
                 </button>
-                <button id="fitWidthBtn" class="segment" type="button" data-fit="width" title="适合宽度：按窗口宽度显示并重置缩放；滚到边界后继续滚动可翻页" aria-pressed="false">
+                <button id="fitWidthBtn" class="segment" type="button" data-fit="width" title="连续：按窗口宽度把上下页拼成一条，滚轮顺滑滚动并重置缩放" aria-pressed="false">
                     <svg class="icon" aria-hidden="true"><use href="#i-fit-width"></use></svg>
-                    <span>宽度</span>
+                    <span>连续</span>
                 </button>
             </div>
             <div class="zoom-control" role="group" aria-label="缩放">
@@ -111,7 +111,8 @@
     </header>
 
     <main id="reader" class="reader" tabindex="-1" hidden>
-        <section id="stage" class="stage" data-fit="contain" aria-label="漫画阅读区，支持滚轮翻页与 Ctrl + 滚轮缩放">
+        <section id="stage" class="stage" data-fit="contain" aria-label="漫画阅读区，支持滚轮滚动或翻页与 Ctrl + 滚轮缩放">
+            <div id="feed" class="feed" aria-label="连续页面" hidden></div>
             <div id="viewport" class="viewport">
                 <img id="pageImage" alt="" draggable="false">
             </div>
@@ -137,8 +138,9 @@
         </section>
 
         <footer class="reader-footer">
-            <div class="shortcut-hint" aria-hidden="true">
-                <kbd>←</kbd><kbd>→</kbd> / 滚轮 翻页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏
+            <div id="shortcutHint" class="shortcut-hint" aria-hidden="true">
+                <span id="hintPaged"><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
+                <span id="hintContinuous" hidden><kbd>←</kbd><kbd>→</kbd> 跳页 <span class="dot">·</span> 滚轮 连续滚动 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
             </div>
 
             <nav class="page-nav" aria-label="翻页">
@@ -181,6 +183,8 @@
     <script src="js/zip-archive.js"></script>
     <script src="js/wheel-turn-gate.js"></script>
     <script src="js/zoom-control.js"></script>
+    <script src="js/continuous-scroll.js"></script>
+    <script src="js/image-size.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
