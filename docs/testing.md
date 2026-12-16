@@ -25,6 +25,8 @@
 
 CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/workflows/ci.yml`）。本地验证使用 Node.js 24.11.1。
 
+功能主提交 `d3f6031` 的 GitHub Actions 运行（[run 49801782787](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49801782787)，2026-12-16）**全部通过**：Node.js 20、22、24 三个任务都完成了 25 项测试与语法检查；Node.js 24 任务还从已提交的 `HEAD` 构建了 `eagle-zip-reader-v0.3.0.zip` 并上传为工作流 artifact。
+
 ## 2. 浏览器内真实滚轮事件与滚动几何（补充测试台）
 
 Eagle 的 CUA 窗口滚轮操作要求阅读器位于系统前台。本轮测试机的另一个前台应用持续占用焦点，无法在 Eagle 中稳定发送带 Ctrl 的真实滚轮（尝试记录见 3.3）。因此，Ctrl + 滚轮、指针锚定和放大后的滚动 / 翻页改由无头 Chrome 测试台做数值验证：
