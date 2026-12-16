@@ -6,8 +6,8 @@ Eagle ZIP Comic Reader is a local, read-only reader for `.zip` comics that runs 
 
 | Version | Supported |
 | --- | --- |
-| 0.4.x (current release: 0.4.0) | Yes |
-| 0.3.0 and earlier | No |
+| 0.5.x (current release: 0.5.0) | Yes |
+| 0.4.0 and earlier | No |
 
 Security fixes target the latest release. If you are using an older version, upgrade to the latest release first. The project runs in Eagle 4.0+; the only verified runtime at release time is **Eagle 4.0.0 Build 23 on Windows**.
 
@@ -53,7 +53,7 @@ The reader may open archives from untrusted sources. Its design assumes:
 - **Read-only and offline.** It opens the source ZIP with a read-only handle and never modifies the ZIP or Eagle items (names, tags, notes, thumbnails, or files). The plugin code makes no network requests, sends no telemetry, and loads no remote resources.
 - **No extraction to disk.** Pages are read and inflated in memory on demand and displayed through in-memory blob URLs. Archive entry names are never used as filesystem paths.
 - **Bounded parsing.** The reader reads the central directory and validates offsets and sizes before use. It enforces safety limits: at most 50,000 entries, a 64 MiB central directory, and 128 MiB per page both compressed and uncompressed. Only store (0) and deflate (8) are supported; encrypted and multi-disk archives are rejected, as are unsupported compression methods.
-- **Bounded memory in Continuous mode.** Entering Continuous mode reads each page once to measure its dimensions; that pass goes through the same size limits, length check, and CRC-32 verification, and its bytes are discarded afterwards. Decoded images are retained only in a bounded window near the viewport (visible pages plus roughly 7 ahead and 3 behind, with at most 4 loads in flight); pages leaving the window are released. Page dimensions come from a bounded header parser (`js/image-size.js`) with validation and a size cap; malformed headers fall back to an estimated ratio, not unbounded values.
+- **Bounded memory in Double-page and Continuous modes.** Double-page mode reads the two pages of the current spread in parallel and preloads the previous and next spreads; at most the current spread and its two neighbours (up to 6 pages) are retained, and pages leaving that window are released. It does not scan the whole book. Entering Continuous mode reads each page once to measure its dimensions; that pass goes through the same size limits, length check, and CRC-32 verification, and its bytes are discarded afterwards. Decoded images are retained only in a bounded window near the viewport (visible pages plus roughly 7 ahead and 3 behind, with at most 4 loads in flight); pages leaving the window are released. Page dimensions come from a bounded header parser (`js/image-size.js`) with validation and a size cap; malformed headers fall back to an estimated ratio, not unbounded values.
 - **Integrity checks.** Page data is checked against its recorded length and CRC-32 before the image is decoded. Corrupt pages show an error with a retry action instead of failing the whole reader.
 - **No code or markup from archives.** Only files with JPG/JPEG, PNG, or WebP extensions are treated as pages, and they are decoded only as images. Zip names and other archive content are not inserted as HTML or scripts. The page's Content-Security-Policy restricts scripts, styles, images, and other resources.
 - **Restricted local storage.** The only file the plugin writes is its progress file under Eagle's user-data directory. On Windows this is `%APPDATA%\Eagle\eagle-zip-reader\progress.json`. It holds local item identifiers, page position, total pages, and update time — not image data or comic content. Deleting it resets reading progress and does not affect ZIP files or the Eagle library.
@@ -71,7 +71,7 @@ The following are outside this project's security scope:
 
 ### Hardening tips for users
 
-- Download releases only from the [official GitHub repository](https://github.com/oulaobiao/eagle-zip-reader/releases). v0.4.0 is not distributed through Eagle's Plugin Center.
+- Download releases only from the [official GitHub repository](https://github.com/oulaobiao/eagle-zip-reader/releases). v0.5.0 is not distributed through Eagle's Plugin Center.
 - Keep Eagle and your operating system up to date.
 - Review the source or the release contents if you need to open archives from sources you do not fully trust. The project is small and readable on purpose, but it is not a general-purpose sandbox or antivirus product: it runs with Eagle's permissions and is designed specifically for local image archives.
 

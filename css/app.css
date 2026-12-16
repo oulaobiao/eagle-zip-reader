@@ -258,6 +258,37 @@ button:disabled {
     opacity: 0.34;
 }
 
+.first-page-btn {
+    height: 34px;
+    padding: 0 9px;
+    gap: 5px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--raised);
+    color: var(--muted);
+    font-size: 11.5px;
+}
+
+.first-page-btn .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.first-page-btn.is-active {
+    border-color: rgba(122, 170, 255, 0.38);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+}
+
+.first-page-btn.is-active .icon {
+    color: var(--accent);
+}
+
+.first-page-btn.is-active:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+}
+
 .segmented {
     display: inline-flex;
     gap: 2px;
@@ -429,10 +460,111 @@ button:disabled {
     opacity: 1;
 }
 
+.spread {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: auto;
+    max-width: none;
+    max-height: none;
+    user-select: none;
+}
+
+.spread-page {
+    position: relative;
+    flex: 0 0 auto;
+    overflow: hidden;
+    background: #0b0e13;
+    user-select: none;
+}
+
+.spread-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
+    opacity: 0;
+    user-select: none;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    transition: opacity 140ms ease;
+}
+
+.spread.is-ready .spread-image {
+    opacity: 1;
+}
+
+.spread-page.is-error .spread-image {
+    visibility: hidden;
+}
+
+/* 单页失败后点击「重试这一页」：只在该侧显示小转圈，另一页继续可见。 */
+.spread-page.is-loading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    border-top-color: #8bb6ff;
+    border-radius: 50%;
+    animation: spin 0.78s linear infinite;
+}
+
+.spread-error {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 18px;
+    overflow: hidden;
+    background: rgba(9, 11, 16, 0.96);
+    color: #edf1f7;
+    text-align: center;
+}
+
+.spread-error .icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+    color: #ffaaaa;
+    stroke-width: 1.6;
+}
+
+.spread-error p {
+    max-width: 420px;
+    margin: 0;
+    color: #aeb7c5;
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
 .stage[data-fit="width"] {
     /* 连续模式下按阅读区宽度计算页面基准宽度；预留纵向滚动条，避免它出现 /
        消失时页面宽度跳动。 */
     scrollbar-gutter: stable;
+}
+
+.stage[data-fit="double"] .viewport {
+    /* 双页放大溢出时让阅读区内边距也成为可滚动区域的一部分。否则在
+       「宽度刚好超过阅读区一点」的缩放步上，页面右侧 / 下方的留白不可滚动，
+       指针锚点会被提前夹住，下一步缩放就延续了这个偏移。100% 和 50%
+       时 min-width/min-height 仍让布局与原来一致。 */
+    width: max-content;
+    min-width: 100%;
+    height: auto;
+    min-height: 100%;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -790,6 +922,15 @@ button:disabled {
 .page-total {
     color: var(--muted);
     font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.page-range {
+    margin-left: -4px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }

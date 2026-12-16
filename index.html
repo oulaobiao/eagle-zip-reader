@@ -23,6 +23,15 @@
             <path d="M4 5v14M20 5v14M7 12h10"></path>
             <path d="m10 9-3 3 3 3M14 9l3 3-3 3"></path>
         </symbol>
+        <symbol id="i-fit-double" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="8" height="14" rx="1"></rect>
+            <rect x="13" y="5" width="8" height="14" rx="1"></rect>
+        </symbol>
+        <symbol id="i-first-single" viewBox="0 0 24 24">
+            <path d="M3.5 5v14M20.5 5v14" opacity=".5"></path>
+            <rect x="7" y="4" width="10" height="16" rx="1.2"></rect>
+            <path d="m11.2 10.2 1.5-1.2v6M11.2 15h3"></path>
+        </symbol>
         <symbol id="i-restart" viewBox="0 0 24 24">
             <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"></path>
             <path d="M4 3v5.5h5.5"></path>
@@ -89,11 +98,19 @@
                     <svg class="icon" aria-hidden="true"><use href="#i-fit-page"></use></svg>
                     <span>整页</span>
                 </button>
+                <button id="fitDoubleBtn" class="segment" type="button" data-fit="double" title="双页：一次并排显示两页，滚轮按组翻页并重置缩放" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="#i-fit-double"></use></svg>
+                    <span>双页</span>
+                </button>
                 <button id="fitWidthBtn" class="segment" type="button" data-fit="width" title="连续：按窗口宽度把上下页拼成一条，滚轮顺滑滚动并重置缩放" aria-pressed="false">
                     <svg class="icon" aria-hidden="true"><use href="#i-fit-width"></use></svg>
                     <span>连续</span>
                 </button>
             </div>
+            <button id="firstPageSingleBtn" class="tool-btn first-page-btn" type="button" title="首页占双页：首页单独占满一屏（首页单开），从第 2 页起两页一组" aria-label="首页单开：首页单独占满双页，从第 2 页起两页一组" aria-pressed="false" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-first-single"></use></svg>
+                <span>首页单开</span>
+            </button>
             <div class="zoom-control" role="group" aria-label="缩放">
                 <button id="zoomOutBtn" class="zoom-btn" type="button" title="缩小（Ctrl + 滚轮向下）" aria-label="缩小" disabled>−</button>
                 <button id="zoomResetBtn" class="zoom-reset" type="button" title="当前缩放 100%；按住 Ctrl + 滚轮缩放" aria-label="当前缩放 100%" disabled>100%</button>
@@ -115,6 +132,24 @@
             <div id="feed" class="feed" aria-label="连续页面" hidden></div>
             <div id="viewport" class="viewport">
                 <img id="pageImage" alt="" draggable="false">
+                <div id="spread" class="spread" role="group" aria-label="双页跨页" hidden>
+                    <div id="spreadSideA" class="spread-page" data-side="0">
+                        <img id="spreadImageA" class="spread-image" alt="" draggable="false">
+                        <div id="spreadErrorA" class="spread-error" role="alert" hidden>
+                            <svg class="icon" aria-hidden="true"><use href="#i-warning"></use></svg>
+                            <p id="spreadErrorTextA"></p>
+                            <button id="spreadRetryA" class="feed-retry spread-retry" type="button">重试这一页</button>
+                        </div>
+                    </div>
+                    <div id="spreadSideB" class="spread-page" data-side="1" hidden>
+                        <img id="spreadImageB" class="spread-image" alt="" draggable="false">
+                        <div id="spreadErrorB" class="spread-error" role="alert" hidden>
+                            <svg class="icon" aria-hidden="true"><use href="#i-warning"></use></svg>
+                            <p id="spreadErrorTextB"></p>
+                            <button id="spreadRetryB" class="feed-retry spread-retry" type="button">重试这一页</button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div id="pageLoading" class="overlay page-loading" hidden>
@@ -124,15 +159,15 @@
                 </div>
             </div>
 
-            <div id="pageError" class="overlay page-error" hidden>
+            <div id="pageError" class="overlay page-error" role="alert" hidden>
                 <div class="error-mark" aria-hidden="true">
                     <svg class="icon"><use href="#i-warning"></use></svg>
                 </div>
-                <h2>这一页无法显示</h2>
+                <h2 id="pageErrorTitle">这一页无法显示</h2>
                 <p id="pageErrorText"></p>
                 <button id="retryPageBtn" class="primary-btn" type="button">
                     <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                    重试这一页
+                    <span id="retryPageLabel">重试这一页</span>
                 </button>
             </div>
         </section>
@@ -140,22 +175,24 @@
         <footer class="reader-footer">
             <div id="shortcutHint" class="shortcut-hint" aria-hidden="true">
                 <span id="hintPaged"><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
+                <span id="hintDouble" hidden><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻双页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
                 <span id="hintContinuous" hidden><kbd>←</kbd><kbd>→</kbd> 跳页 <span class="dot">·</span> 滚轮 连续滚动 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
             </div>
 
             <nav class="page-nav" aria-label="翻页">
                 <button id="prevBtn" class="nav-btn" type="button" title="上一页（← / PageUp）">
                     <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
-                    <span>上一页</span>
+                    <span id="prevLabel">上一页</span>
                 </button>
                 <form id="pageForm" class="page-jump" novalidate>
                     <label class="sr-only" for="pageInput">当前页码</label>
-                    <input id="pageInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" spellcheck="false" aria-label="当前页码">
+                    <input id="pageInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" spellcheck="false" aria-label="当前页码" aria-describedby="pageRange">
+                    <span id="pageRange" class="page-range" hidden></span>
                     <span class="page-total">/ <span id="totalPages">0</span></span>
                     <button class="jump-btn" type="submit" title="输入页码后跳转">跳转</button>
                 </form>
                 <button id="nextBtn" class="nav-btn" type="button" title="下一页（→ / PageDown / 空格）">
-                    <span>下一页</span>
+                    <span id="nextLabel">下一页</span>
                     <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
                 </button>
             </nav>
@@ -185,6 +222,7 @@
     <script src="js/zoom-control.js"></script>
     <script src="js/continuous-scroll.js"></script>
     <script src="js/image-size.js"></script>
+    <script src="js/spread-layout.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

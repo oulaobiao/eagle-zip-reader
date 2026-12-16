@@ -1,8 +1,8 @@
 {
     "name": "eagle-zip-reader",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "private": true,
-    "description": "Offline ZIP comic reader window plugin for Eagle, with stitched continuous scrolling, wheel page turning, and Ctrl+wheel zoom.",
+    "description": "Offline ZIP comic reader window plugin for Eagle, with double-page spreads (first-page standalone), stitched continuous scrolling, wheel page turning, and Ctrl+wheel zoom.",
     "license": "MIT",
     "author": "galby (https://github.com/oulaobiao)",
     "homepage": "https://github.com/oulaobiao/eagle-zip-reader#readme",
@@ -18,8 +18,8 @@
         "node": ">=20"
     },
     "scripts": {
-        "test": "node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js",
-        "lint:syntax": "node --check js/app.js && node --check js/zip-archive.js && node --check js/wheel-turn-gate.js && node --check js/zoom-control.js && node --check js/continuous-scroll.js && node --check js/image-size.js",
+        "test": "node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js",
+        "lint:syntax": "node --check js/app.js && node --check js/zip-archive.js && node --check js/wheel-turn-gate.js && node --check js/zoom-control.js && node --check js/continuous-scroll.js && node --check js/image-size.js && node --check js/spread-layout.js",
         "package": "node scripts/package-release.mjs"
     },
     "keywords": [
@@ -27,6 +27,7 @@
         "eagle-plugin",
         "zip",
         "comic-reader",
+        "double-page",
         "offline",
         "reader",
         "electron"

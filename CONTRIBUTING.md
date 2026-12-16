@@ -7,7 +7,7 @@ Please read this guide and [SECURITY.md](SECURITY.md) before you start. For secu
 ## Ways to contribute
 
 - Report a reproducible bug or request a feature using the issue templates.
-- Improve the ZIP reader, wheel paging, progress handling, or the interface.
+- Improve the ZIP reader, reading modes and double-page layout, wheel paging, zoom, progress handling, or the interface.
 - Add or improve automated tests.
 - Improve the English or Chinese documentation.
 - Contribute original demo art or other assets that can be distributed under the project's MIT License.
@@ -19,7 +19,7 @@ Small, focused contributions are easiest to review. For a larger change, open a 
 ### Requirements
 
 - **Node.js 20 or newer** for the test runner (verified locally with Node.js 24.11.1; CI covers Node.js 20, 22, and 24). The project has no runtime npm dependencies and no build step.
-- **Eagle 4.0 or newer** for manual testing. The verified baseline is **Eagle 4.0.0 Build 23 on Windows**; other Eagle versions and macOS have not been verified.
+- **Eagle 4.0 or newer** for manual testing. The verified baseline is **Eagle 4.0.0 Build 23 on Windows** (the v0.5.0 Eagle check is recorded in [`docs/testing.md`](docs/testing.md)); other Eagle versions and macOS have not been verified.
 - Git (or a GitHub download) to get the source.
 
 ### Get the source and run the tests
@@ -33,12 +33,12 @@ npm test
 `npm test` maps to:
 
 ```powershell
-node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js
+node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js
 ```
 
 No `npm install` is needed: tests use only Node.js built-ins, and the plugin has no third-party runtime packages.
 
-To check the six front-end scripts for syntax errors as well:
+To check the seven front-end scripts for syntax errors as well:
 
 ```powershell
 npm run lint:syntax
@@ -66,34 +66,41 @@ npm run lint:syntax
 
 Continuous integration (`.github/workflows/ci.yml`) runs both commands on Node.js 20, 22, and 24. It also builds the release ZIP on Node.js 24.
 
-The suite covers five areas:
+The suite covers six areas — **51 tests** in total:
 
-- **ZIP core** (`tests/zip-archive.test.js`): natural ordering, nested paths and metadata filtering, store/deflate, data descriptors, UTF-8 and GBK names, ZIP64, invalid archives, encrypted entries, and CRC failures.
-- **Wheel-turn gate** (`tests/wheel-turn-gate.test.js`): pixel/line/page delta normalization, one notch per page, trackpad gesture limits and momentum suppression, cooldowns, direction changes, native-scroll bypass, and reset behavior.
-- **Zoom calculations** (`tests/zoom-control.test.js`): the 50%–400% range and limits, wheel direction, 10% relative steps, high-resolution accumulation, delta modes and per-event cap, button steps, invalid input, and percentage formatting.
-- **Image dimensions** (`tests/image-size.test.js`): PNG, baseline / progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated, malformed, wrong-format, and oversized headers; real demo pages as a cross-check.
-- **Continuous scrolling** (`tests/continuous-scroll.test.js`): page-boundary ownership, active-page tolerance, visible range, preload order and retention for rest / fast / upward scrolling, clamping at the ends, and invalid input.
+- **ZIP core** (`tests/zip-archive.test.js`, 5 tests): natural ordering, nested paths and metadata filtering, store/deflate, data descriptors, UTF-8 and GBK names, ZIP64, invalid archives, encrypted entries, and CRC failures.
+- **Wheel-turn gate** (`tests/wheel-turn-gate.test.js`, 12 tests): pixel/line/page delta normalization, one notch per page or group, trackpad gesture limits and momentum suppression, cooldowns, direction changes, native-scroll bypass, and reset behavior.
+- **Zoom calculations** (`tests/zoom-control.test.js`, 8 tests): the 50%–400% range and limits, wheel direction, 10% relative steps, high-resolution accumulation, delta modes and per-event cap, button steps, invalid input, and percentage formatting.
+- **Image dimensions** (`tests/image-size.test.js`, 5 tests): PNG, baseline / progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated, malformed, wrong-format, and oversized headers; real demo pages as a cross-check.
+- **Continuous scrolling** (`tests/continuous-scroll.test.js`, 8 tests): page-boundary ownership, active-page tolerance, visible range, preload order and retention for rest / fast / upward scrolling, clamping at the ends, and invalid input.
+- **Spread pairing and layout** (`tests/spread-layout.test.js`, 13 tests): 1–40 pages with First page single on / off, every page belonging to exactly one group, normalising a jump to the second page of a group, reversible fixed-anchor round trips, odd / even totals and single- / double-page boundaries, strict boolean options, fit calculations for two-page and single-page groups, different aspect ratios, the 6px gutter, zoom, and invalid geometry inputs.
 
 For changes that affect the UI or Eagle integration, also do a manual pass in Eagle and list what you tested, your Eagle version, and your OS in the pull request. Useful cases include:
 
 - opening a selected ZIP; previous/next page; first/last page (no wrap-around); page jump with valid and invalid input;
-- fit page and continuous (the former fit-width button), window resizing, and fullscreen on/off;
-- fit-page wheel paging: one notch = one page; turning at the top/bottom boundary; pages that fit entirely; Ctrl/Meta/Shift/Alt combinations; scrolling over the toolbar or footer; trackpad gestures turning at most one page;
-- continuous scrolling: zero-gap page stacking and stable pre-reserved heights; native wheel / trackpad / scrollbar scrolling without page snapping; active page, footer number, path, and progress following the viewport top; fast scrolling preloads ahead, far jumps evict old pages, and no global loading overlay appears; previous/next buttons, keyboard page jumps, Home/End, page-number jump, Start over, and refresh all land correctly; in-slot error and retry; preparation progress and switching back to Fit page while preparing;
-- zoom: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset, zoom persistence across page turns and reset on mode change / refresh; Fit page wheel scrolling before boundary turns while zoomed; Continuous zoom anchoring, centring at 50%, horizontal panning above 100%, and keeping page, zoom, and reading position across resize / fullscreen; toolbar stays at its own size (native page zoom blocked);
-- closing and reopening to resume progress, and "start over";
-- error states: nothing selected, several items selected, a non-ZIP item, a damaged or encrypted ZIP, and a ZIP with no supported images.
+- Fit page, Double page, and Continuous; switching modes keeps the current page or group start and resets zoom to 100%; window resizing and fullscreen on/off;
+- Fit page wheel paging: one notch = one page; turning at the top/bottom boundary; pages that fit entirely; Shift / Alt and horizontal gestures do not turn pages; Ctrl / Meta + wheel zooms rather than turning; scrolling over the toolbar or footer; trackpad gestures turning at most one page; page-turning input blocked while loading;
+- Double page pairing and First page single: off `[1,2] [3,4] …`, on `[1] [2,3] [4,5] …`; lone last / first pages fitted as single pages; a one-page book (toggle disabled); the footer group field and `–end page` range, the page path, and group-start progress; entering any page in a group (including the second page) normalises to the group start; Previous group / Next group, arrow keys, PageUp / PageDown / Space, Home / End, page jump, and Start over;
+- First page single anchors: `[6] ↔ [5,6]` and `[2] ↔ [1,2]` round trips; toggling after jumping to the second page of a group keeps that page as the anchor; each toggle resets zoom to 100%, returns to the group start, saves group-start progress, and shows the pairing toast;
+- Double-page layout and zoom: 100% fits both pages plus the 6px gutter with no scrollbar; different page heights are vertically centred; single-page groups are centred at single-page size; Ctrl + wheel pointer anchoring on the left page, right page, and gutter; whole-group zoom including the gutter; 50% centring; 400% reachable in every direction; fixed-pointer anchoring from 100→110→121% and 25×1px high-resolution Ctrl + wheel steps stay anchored (see R1 in `docs/testing.md` for the 121% trailing-padding scrollbar and the 110% pause boundary); zoom kept across group changes and Start over; reset on mode change, First page single, clicking the active mode, refresh, or reopen;
+- Double-page wheel: one notch = one group at 100%; a trackpad gesture turns at most one group; a zoomed group scrolls first and turns at the boundary (down lands at the top of the next group, up lands at the bottom of the previous group); Shift / Alt / horizontal gestures do not turn; page-turning input is blocked while loading; first/last group stops;
+- Double-page loading, preload, and errors: both pages load concurrently and appear together; slow or stale responses do not overwrite a newer group; a single-page failure reserves the successful page's size; clicking **Retry this page** re-reads only the failed page while the successful page stays visible (no full-screen loading; zoom and scroll position preserved, with re-layout centred); a whole-group failure shows the full-screen error with Retry both pages and can still leave via buttons / keyboard / wheel, and whole-group retry reloads both pages and returns to the group top; pages outside the retained `[g-1, g, g+1]` window (at most 6 pages) are released;
+- mode session and progress: Fit page ↔ Double page ↔ Continuous keeps the current page / group start; same-window refresh and book switching keep Double page and First page single; reopening returns to Fit page, 100%, First page single off; close/reopen resumes progress, and Start over resets it;
+- Continuous scrolling: zero-gap page stacking and stable pre-reserved heights; native wheel / trackpad / scrollbar scrolling without page snapping; active page, footer number, path, and progress following the viewport top; fast scrolling preloads ahead, far jumps evict old pages, and no global loading overlay appears; previous/next buttons, keyboard page jumps, Home/End, page-number jump, Start over, and refresh all land correctly; in-slot error and retry; preparation progress and switching back to Fit page while preparing;
+- zoom in all modes: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset; Fit page and Double page wheel scrolling before boundary turns while zoomed; Continuous zoom anchoring, centring at 50%, horizontal panning above 100%, and keeping page, zoom, and reading position across resize / fullscreen; toolbar stays at its own size (native page zoom blocked);
+- error states: nothing selected, several items selected, a non-ZIP item, a damaged or encrypted ZIP, a ZIP with no supported images, and whole-group failure;
+- responsive toolbar and footer at 760×520 and other window sizes, with no overlap or overflow.
 
 If you cannot test on Windows or with Eagle, say so in the pull request; do not claim a platform is verified when it is not.
 
-Detailed test records for the current release — environment, steps, and items that were not separately verified — live in [`docs/testing.md`](docs/testing.md) (Chinese). Update it when you add or change manual verification.
+Detailed test records for the current release — environment, steps, and items that were not separately verified — live in [`docs/testing.md`](docs/testing.md) (Chinese). The current release's browser-interaction results come from an out-of-repo headless Chrome CDP harness: **17 scenarios / 5,384 assertions** (12 Double-page scenarios / 5,166 assertions, including `double-zoom-anchor` 380 checks; plus 5 v0.4.0 regression scenarios / 218 assertions); it is not part of the repository or CI. In Eagle 4.0.0 Build 23 on Windows, the v0.5.0 check verified the real plain wheel; Ctrl + wheel in Eagle, physical trackpads, keyboard input in Eagle, arbitrary window dragging, macOS, and other Eagle versions were not separately verified. Update this record when you add or change manual verification.
 
 ## Code style and design constraints
 
 - **Plain, dependency-free JavaScript.** The plugin runs from `index.html` with classic scripts and Node.js built-ins (`fs`, `path`, `zlib`); there is no bundler, transpiler, or npm runtime dependency. Please do not introduce a build step or new runtime package without discussing it first.
 - **Match the existing style.** Four-space indentation, semicolons, single quotes, `'use strict'`, `const`/`let`, and small focused functions. Comments may be Chinese or English; match the file you are editing. User-facing strings are currently Simplified Chinese; keep new copy consistent and clear.
-- **Keep logic testable.** ZIP parsing lives in `js/zip-archive.js`; the Fit page wheel decision state machine lives in `js/wheel-turn-gate.js`; zoom multipliers and limits live in `js/zoom-control.js`; continuous-scroll geometry and preload planning live in `js/continuous-scroll.js`; image-header dimension parsing lives in `js/image-size.js`. These are dependency-free modules exported for Node's test runner and attached to `window` for the browser. Put new parsing or state logic in similarly pure modules under `js/` with tests under `tests/`; keep DOM and Eagle glue in `js/app.js`.
-- **Add tests with behavior changes.** New ZIP edge cases, wheel heuristics, or error handling should have deterministic, offline tests. Follow the existing tests by creating synthetic fixtures with Node built-ins in a temporary directory and cleaning them up.
+- **Keep logic testable.** ZIP parsing lives in `js/zip-archive.js`; the Fit page / Double page wheel decision state machine lives in `js/wheel-turn-gate.js`; double-page pairing, First page single, and layout calculations live in `js/spread-layout.js`; zoom multipliers and limits live in `js/zoom-control.js`; continuous-scroll geometry and preload planning live in `js/continuous-scroll.js`; image-header dimension parsing lives in `js/image-size.js`. These are dependency-free modules exported for Node's test runner and attached to `window` for the browser. Put new parsing or state logic in similarly pure modules under `js/` with tests under `tests/`; keep DOM and Eagle glue in `js/app.js`.
+- **Add tests with behavior changes.** New ZIP edge cases, wheel heuristics, pairing / anchor rules, or error handling should have deterministic, offline tests. Follow the existing tests by creating synthetic fixtures with Node built-ins in a temporary directory and cleaning them up.
 - **Keep documentation in sync.** User-visible behavior, installation steps, shortcuts, limits, or data handling changes should update both `README.md` and `README.en.md` in the same pull request. If your change affects the issue templates, update both language hints. Notable user-visible changes belong in `CHANGELOG.md` when a release is prepared.
 
 ### Security and privacy invariants
@@ -105,6 +112,7 @@ These are product requirements, not just preferences. A pull request that change
 - **No extraction to disk:** do not write images or other archive contents to disk or temporary directories, and never use archive-provided names as filesystem paths.
 - **Untrusted archive content:** treat every ZIP as untrusted input. Only recognized image entries may be decoded; never inject archive names or content as HTML or scripts. Keep the Content-Security-Policy in `index.html` restrictive.
 - **Bounded reads:** keep the existing safety limits — at most 50,000 entries, a 64 MiB central directory, and 128 MiB per page both compressed and uncompressed — and validate offsets, sizes, methods, and CRC before use. Only store (0) and deflate (8) are supported; encrypted and multi-disk archives are rejected.
+- **Bounded memory:** keep per-mode retention bounded — Fit page keeps the current page and its neighbors; Double page keeps the current group plus one group on each side (at most 6 pages); Continuous keeps only its viewport window (about visible pages + 7 ahead + 3 behind, with at most 4 loads in flight) — and release decoded images and Blob URLs for pages that leave the window.
 - **Local state only:** the only file the plugin writes is its progress file under Eagle's user-data directory (`eagle-zip-reader/progress.json`). It records local item identifiers plus page and progress metadata — never archive content or page images. Do not add other persistence without agreement.
 - **Page context:** do not weaken the CSP in `index.html` or add remote content to the page. Do not log private paths or archive content.
 

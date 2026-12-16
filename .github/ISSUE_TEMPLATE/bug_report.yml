@@ -27,7 +27,7 @@ body:
     id: steps-to-reproduce
     attributes:
       label: "Steps to reproduce / 复现步骤"
-      description: "List the exact steps. Include the page number and display mode if relevant. / 写出具体步骤；如相关，请注明页码与显示模式（适合整页 / 适合宽度）。"
+      description: "List the exact steps. Include the page number and display mode if relevant. / 写出具体步骤；如相关，请注明页码与显示模式（整页 / 双页 / 连续；是否开启首页单开）。"
       value: |
         1.
         2.
@@ -41,7 +41,7 @@ body:
     attributes:
       label: "Plugin version / 插件版本"
       description: "The release name or the version in manifest.json. / Release 名称或 manifest.json 中的版本。"
-      placeholder: "e.g. v0.4.0"
+      placeholder: "e.g. v0.5.0"
     validations:
       required: true
 

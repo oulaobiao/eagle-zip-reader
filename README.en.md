@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-v0.4.0-blue.svg)](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.4.0)
+[![Version](https://img.shields.io/badge/version-v0.5.0-blue.svg)](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Eagle 4.0+](https://img.shields.io/badge/Eagle-4.0%2B-4a90d9.svg)](#installation)
 [![Tested on Windows](https://img.shields.io/badge/tested%20on-Windows%20%C2%B7%20Eagle%204.0.0%20Build%2023-0078d4.svg)](#installation)
@@ -10,42 +10,47 @@
 
 Select a `.zip` comic in Eagle and open a standalone reading window from the plugin panel. Read it directly — no manual extraction and no importing images into Eagle one by one. The local-first design keeps your archives on your machine: the reader is read-only, works offline, and makes no network requests.
 
-Current release: **v0.4.0** (2026-12-17), licensed under [MIT](LICENSE). Built on the [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) and verified with **Eagle 4.0.0 Build 23 on Windows**. macOS and other Eagle versions have not been verified yet. In Eagle's plugin panel the plugin is listed as **ZIP 漫画阅读器** (ZIP Comic Reader).
+Current release: **v0.5.0** (2026-12-17), licensed under [MIT](LICENSE). Built on the [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) and verified with **Eagle 4.0.0 Build 23 on Windows**. macOS and other Eagle versions have not been verified yet. In Eagle's plugin panel the plugin is listed as **ZIP 漫画阅读器** (ZIP Comic Reader).
 
 ![Eagle ZIP Comic Reader in Fit page mode, reading the original demo comic "The Quiet Lighthouse"](docs/screenshots/fit-page.png)
 
-## What's new in v0.4.0
+## What's new in v0.5.0
 
-v0.4.0 replaces the former **Fit width** mode with **Continuous** scrolling — all pages stitched together vertically with no gaps — while keeping the default single-page **Fit page** mode and all zoom features:
+v0.5.0 adds **Double-page viewing** and **First page single (first page occupies a double-page spread)**, and changes the toolbar to **Fit page / Double page / Continuous**; Fit page, Continuous scrolling, wheel page turning, and Ctrl + wheel zoom are all kept:
 
-- **Fit width → Continuous:** choosing **连续** (Continuous) fits every page to the window width and stacks all pages into one seamless vertical strip. Plain wheel input, touchpad scrolling, and scrollbars are all handled by **native browser scrolling**; the reader no longer intercepts the wheel at page edges and no longer shows a whole-area loading overlay for each page. You can keep scrolling smoothly from page 1 to the last page.
-- **No more one-image-at-a-time waiting:** when entering Continuous mode, the reader reads each image's file header to learn its aspect ratio and reserves the height of every page. The visible pages and up to 4–6 pages ahead are read and decoded in advance, then topped up as you scroll fast. The retained window is roughly "visible pages + 7 pages ahead + 3 pages behind"; old pages far away are released automatically. For normal-orientation images, decoding a new image never changes a page's height or shifts your scroll position (see [Known limitations](#known-limitations) for rare EXIF-rotated cases).
-- **Per-page loading states:** a small spinner in the middle of a reserved page appears only on the page being loaded. If a page cannot be read, only that page shows an error and a **Retry this page** button; other pages stay usable, with no full-area overlay.
-- **Continuous mode supports zoom too:** `Ctrl` + wheel and the toolbar − / percentage / + controls still work from 50% to 400%, anchored at the pointer or the reading-area centre. When zoomed, you can pan horizontally; resizing the window or entering/leaving fullscreen keeps the reading position, zoom, and page.
-- **Reading position and navigation:** in Continuous mode the current page is normally the page at the top of the viewport (the last page at the bottom of the book); when a short page's top cannot reach the viewport top, the page chosen by a jump / resume stays current until the next scroll. Crossing a page boundary updates the footer page number, page path, and saved progress. Previous/next, arrow keys, PageUp/PageDown, Home/End, page jumps, and Start over land on the target page (zoom is kept).
-- **Fit page is unchanged:** one page at a time, wheel page turning, trackpad momentum protection, and page scrolling first / boundary turns when zoomed.
+- **Double-page viewing:** choosing **Double page** shows two pages side by side. At 100%, both pages plus their 6px gutter fit entirely in the reading area, each at its own aspect ratio and without cropping; when the two pages differ in height they are vertically centred. A lone last page, or a book with only one page, is fitted as a single page and centred. Entering Double page reads only the current two pages in parallel and preloads one group before and one after; it does not scan the whole book.
+- **First page single (first page occupies a double-page spread):** In Double page a **First page single** toggle appears in the toolbar. When on, page 1 occupies the whole spread on its own (fully fitted, centred, not stretched), and pages are paired from page 2: for a six-page book, `[1] [2,3] [4,5] [6]`; when off, pairing starts at page 1: `[1,2] [3,4] [5,6]`. A lone first or last page is fitted as a single page. Repeated toggling switches groups reversibly around the same current anchor page, so it does not move back one page each time; toggling resets zoom to 100% and returns to the group start, with a toast explaining the new pairing.
+- **Groups and page numbers:** In Double page the buttons read **Previous group / Next group**; `←`/`→`, `PageUp`/`PageDown`/`Space`, `Home`/`End`, page jumps and **Start over** all work by group. The footer field shows the group's start page, with `–end page` on its right showing the full range (hidden for single-page groups); the page path lists the filenames of the pages in the group; the current page and reading progress are recorded as the group start. Typing any page inside a group jumps to the group that contains it.
+- **Wheel and zoom:** At 100% in Double page, one wheel notch turns one group; one trackpad gesture turns at most one group; page-turning wheel input is blocked while loading. When zoomed in, the wheel first scrolls the current content vertically and turns groups at the boundary; turning down lands at the top of the next group, turning up lands at the bottom of the previous group. `Ctrl` + wheel or − / percentage / + still works from 50% to 400%, scaling the whole group (including the 6px gutter) together; the pointer is anchored whether it is on the left page, the right page, or the gutter. 50% is centred, and when zoomed you can scroll on both axes. Switching modes, toggling First page single, clicking the active mode again, refreshing, or reopening resets zoom to 100%; changing groups, page jumps and Start over keep zoom.
+- **Loading, preloading and errors:** The two pages of a group are read and decoded in parallel; the existing loading message is shown, and both pages appear together when ready. One group before and one after are preloaded, and the cache keeps the current group plus one group on each side (at most 6 pages), evicting and releasing pages once they are far away. If one page fails, the other still displays; the failed side reserves the successful page's width and height and shows an error card with **Retry this page**. Retrying re-reads only the failed page; the other page stays visible, the reading position and zoom are preserved as far as possible, and the layout reflows to the real dimensions after a successful retry. If both pages fail, the whole area shows **"This double spread cannot be displayed"** and **Retry both pages**, and you can still turn to another group. Failed pages are not sticky; retrying reads them again.
+- **Existing capabilities kept:** Fit page, Continuous scrolling, Ctrl + wheel zoom, progress, fullscreen and error handling are unchanged. Reopening the plugin still defaults to Fit page, 100%, and First page single off; within the same window session, refreshing the current book or switching books keeps the selected reading mode and the Double page First page single state.
 
-See [Display modes](#display-modes), [Zoom](#zoom), and [Wheel scrolling and page turning](#wheel-scrolling-and-page-turning) for the full behavior; tests and uncovered items are in [`docs/testing.md`](docs/testing.md) (Chinese).
+![Double page mode: pages 1 and 2 shown side by side and fitted together at 100%](docs/screenshots/double-page.png)
+
+![First page single: page 1 fills the whole double-page area alone, and pages are paired from page 2](docs/screenshots/first-page-single.png)
+
+See [Display modes](#display-modes), [Zoom](#zoom), and [Wheel scrolling and page turning](#wheel-scrolling-and-page-turning) for the full rules; tests and uncovered items are in [`docs/testing.md`](docs/testing.md) (Chinese).
 
 ## Features
 
 - Opens the single `.zip` item currently selected in Eagle in a standalone reader window.
 - Recursively finds JPG, JPEG, PNG, and WebP images in nested folders, sorts them naturally by relative path, and ignores `__MACOSX/`, `._*`, directories, and non-image files. UTF-8 and legacy GBK filenames are handled.
-- Two reading modes: **Fit page** (default: one page at a time, wheel page turning) and **Continuous** (all pages stitched vertically at window width, native scrolling).
-- **Continuous scrolling and preloading** (new in v0.4.0): page dimensions are measured first so all heights are reserved; pages around the viewport and in the scroll direction are loaded ahead so fast scrolling does not wait page by page; the current page follows the viewport top.
-- **Ctrl + wheel zoom** (new in v0.3.0): 50%–400% in both modes, pointer-anchored, with toolbar − / percentage / + controls; in Continuous mode page position and horizontal scroll position are preserved.
-- Previous/next page, page-number jumps, and fullscreen; in Continuous mode these land at the target page's top.
+- Three reading modes: **Fit page** (default: one page at a time, wheel page turning), **Double page** (two pages side by side, turning by group), and **Continuous** (stacked seamlessly at window width, native scrolling).
+- **Double-page viewing and First page single** (new in v0.5.0): Double page shows two pages at once, fully fitted at 100%; **First page single** gives page 1 a whole spread by itself, with pages paired from page 2. Group turning, page ranges, progress and error retry are all handled by group.
+- **Continuous scrolling and preloading** (new in v0.4.0): page dimensions are measured on entry and all heights are reserved; pages near the viewport and in the scroll direction are loaded ahead so fast scrolling does not wait page by page; the current page follows the scroll position.
+- **Ctrl + wheel zoom** (new in v0.3.0; Double page supported in v0.5.0): 50%–400% in all three modes, pointer-anchored, with toolbar − / percentage / + controls; Continuous mode keeps the page position and horizontal scroll position.
+- Previous/next page or previous/next group, page-number jumps, and fullscreen; in Continuous mode these operations land at the target page's top.
 - Remembers the current page of each ZIP and resumes when you open it from Eagle again; **Start over** resets progress for the current comic.
 - Read-only and offline: does not modify the ZIP or the Eagle item, does not extract images to disk, and makes no network requests.
-- Pages are read and decompressed in windows: Fit page keeps the current page and its neighbors; Continuous mode prefetches around the viewport and evicts old pages (see [Privacy and data](#privacy-and-data)).
-- Clear messages when nothing is selected, several items are selected, the selection is not a ZIP, the file is missing, the ZIP is corrupt, encrypted or multi-disk, or it contains no supported images. A damaged page can be retried while the rest of the ZIP stays navigable.
+- Pages are read and decompressed in windows, retaining only images near the viewport: Fit page keeps the current page and its neighbors; Double page keeps the current group and one group on each side (at most 6 pages); Continuous prefetches and evicts by position (see [Privacy and data](#privacy-and-data)).
+- Clear messages when nothing is selected, several items are selected, the selection is not a ZIP, the file is missing, the ZIP is corrupt, encrypted or multi-disk, or it contains no supported images. A damaged page can be retried while other pages remain browsable.
 - Bounded resource use: at most 50,000 ZIP entries, a 64 MiB central directory, and 128 MiB per page both compressed and uncompressed. Archives or pages over a limit are refused with an explanation.
 
 ## Installation
 
 **Requirements:** Eagle 4.0 or newer (the plugin system was introduced in [Eagle 4.0](https://en.eagle.cool/support/article/how-to-use-the-eagle-40-plugin-system)) and a `.zip` comic imported into an Eagle library. The reader is verified with Eagle 4.0.0 Build 23 on Windows; other Eagle versions and platforms are untested.
 
-1. Download [`eagle-zip-reader-v0.4.0.zip`](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.4.0) from GitHub Releases (or browse [all releases](https://github.com/oulaobiao/eagle-zip-reader/releases)).
+1. Download [`eagle-zip-reader-v0.5.0.zip`](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0) from GitHub Releases (or browse [all releases](https://github.com/oulaobiao/eagle-zip-reader/releases)).
 2. Extract the archive. You should get an `eagle-zip-reader` folder with `manifest.json` directly inside it.
 3. Fully quit Eagle, including its tray / menu-bar icon.
 4. Move the `eagle-zip-reader` folder into Eagle's Plugins directory:
@@ -62,30 +67,35 @@ The Plugins directory locations come from Eagle's official support article [Wher
 
 ## Usage
 
-After opening the reader, use the toolbar to switch between **整页** (Fit page) and **连续** (Continuous), reset the comic with **Start over**, enter or leave fullscreen, or jump to a page by number in the footer. Changing the selected item in Eagle does not switch the open comic automatically: click the refresh button at the top-left of the reader (or close the reader window and open the plugin again) to load the newly selected ZIP.
+After opening the reader, use the toolbar to switch between **Fit page** / **Double page** / **Continuous**, toggle **First page single** (shown in Double page) to choose whether the first page occupies the whole spread on its own, reset the comic with **Start over**, or enter or leave fullscreen; enter a page number in the footer to jump. Changing the selected item in Eagle does not switch the open comic automatically: click the refresh button at the top-left of the reader, or close the reader window and open the plugin again.
 
-The plugin opens in **Fit page** mode again after reopening. Once you choose **Continuous**, that mode is kept for the rest of the window session — reading, refreshing, and page jumps — until you switch back to Fit page or reopen the plugin. Zoom resets according to the [Zoom](#zoom) rules.
+When the plugin is reopened it starts in **Fit page**, 100%, with First page single off. After you choose **Double page** or **Continuous**, later reading, refreshing the current book, or switching books within the same window session keeps that reading mode (and the Double page First page single state) until you switch back to Fit page or reopen the plugin. Zoom resets according to the [Zoom](#zoom) rules.
 
 ### Display modes
 
 - **Fit page (default):** one page at a time, fully fitted into the reading area. Once zoomed, you can scroll within the page; continuing the wheel at a boundary turns pages.
-- **Continuous:** every page fits the window width and the pages are stitched from top to bottom with no gaps and no extra margins. At 100% pages fill the reading width and touch one another. Wheel, touchpad, and scrollbars all use native browser scrolling; the current page follows the top of the viewport.
-- Switching modes keeps the current page and resets zoom to 100%. After the switch you are at the current page's top (Fit page shows the page; Continuous starts scrolling from its top). Clicking the active **连续** button resets zoom to 100% and returns to the current page's top.
-- When zoomed in Continuous mode, the whole column widens proportionally. At 50% the column is centred horizontally; above 100% you can pan sideways with the horizontal scrollbar, `Shift` + wheel, or a touchpad's horizontal gesture.
+- **Double page:** two pages are shown side by side. At 100%, both pages plus their 6px gutter fit entirely in the reading area (each at its own aspect ratio, not cropped; when the two pages differ in height they are vertically centred, with total height equal to the taller page). When a group has only one page — a lone last page, page 1 with First page single on, or a one-page book — it is fitted as a single page and centred, with no empty half-page reserved. The page order is fixed: the earlier page is on the left, the later page on the right.
+- **First page single (first page occupies a double-page spread):** a toggle shown only in Double page, off by default. Off: `[1,2] [3,4] [5,6] …`; on: `[1] [2,3] [4,5] …`. With an odd total when off, or an even total when on, the last page is left alone; a lone page is fitted as a single page. Page 1 occupies the whole spread by itself and the cover is not stretched; it applies only to page 1 and does not auto-detect wide double-page artwork or additional single pages.
+- **Turning groups and jumping in Double page:** Previous group / Next group, the arrow keys, PageUp / PageDown / Space, Home / End, page jumps and Start over all work in units of groups. The footer field shows the group's start page, with the range `–end page` shown on the right (hidden for single-page groups); the page path lists all filenames in the group; the current page and saved progress are the group start. Typing any page in a group jumps to the group containing it, and the field normalises to the group start. Wheel-up group turns land at the previous group's bottom; buttons, keyboard, jumps and Start over land at the group top.
+- **Continuous:** every page is fitted to the window width and stitched from top to bottom into one seamless strip. At 100% pages fill the reading width with no gaps between pages and no extra margins. Wheel, touchpad and scrollbar all use native browser scrolling; the current page follows the top of the viewport.
+- Switching among the three modes keeps the current page and resets zoom to 100%. Entering Double page shows the group containing the current page and normalises the current page / progress to the group start; switching from Double page to Fit page or Continuous uses the group-start page. For example, switching from Fit page page 4 to Double page (First page single off) shows pages 3–4, and switching back to Fit page shows page 3. Switching from Fit page to Continuous starts scrolling at the top of the current page.
+- Clicking the currently highlighted **Fit page** / **Double page** / **Continuous** again resets zoom to 100% and returns to the top of the current page or group. Clicking **First page single** swaps to the corresponding new group around the current anchor page, returns to the group start and resets zoom to 100%; repeated toggling is reversible. For example, when it is on and you are on page 6 (if it is alone in a group), turning it off shows pages 5–6, and turning it on again returns to page 6; if you jump to the second page of a group and then toggle, the anchor is the page you entered.
+- In Continuous mode, zooming widens the whole strip proportionally; at 50% the page column is centred horizontally in the reading area, and above 100% you can view the left and right parts with the horizontal scrollbar, `Shift` + wheel, or a touchpad's horizontal gesture.
 
 ### Zoom
 
-In the reader window, hold `Ctrl` and scroll the mouse wheel. The code also accepts `Meta` / `⌘` on macOS, but only `Ctrl` was interaction-tested, on Windows.
+In the reader window, hold `Ctrl` and scroll the mouse wheel. The code also accepts `Meta` / `⌘` on macOS, but only `Ctrl` was interaction-tested, on Windows:
 
 - **Wheel up zooms in; wheel down zooms out**, from **50% to 400%**. One mouse-wheel notch is roughly a 10% relative step (at most 10% per event); high-resolution trackpad wheels scale smoothly by scroll distance.
-- **Anchored at the pointer:** when the pointer is over the page, the page point under it stays in place as far as possible. When the pointer is over the toolbar, footer, or outside the page, zoom is anchored at the centre of the reading area. Continuous mode uses the same anchor rule, positioning the page column on both axes. If the zoomed page still fits entirely along one axis, it is centred on that axis.
-- **100% means fit:** in Fit page it means the whole page fits in the reading area; in Continuous mode it means the page width fits the reading area exactly (with a stable scrollbar gutter reserved). It is not a 1:1 mapping of source pixels.
+- **Anchored at the pointer:** when the pointer is over the page, the page point under it stays in place as far as possible after zooming. When the pointer is over the toolbar, footer, or outside the page, zoom is anchored at the centre of the reading area. Double page anchors the whole spread: with the pointer on the left page, right page, or gutter, it keeps the corresponding content point of the spread in place where possible. Continuous mode uses the same anchor rule, positioning the page column on both axes. If the zoomed content still fits entirely along one axis, it is centred on that axis, so the pointer position cannot be kept there (for example, with two 900×1350 pages at 110% the spread is centred horizontally; for a pointer on the left page the target scroll amount is negative, so it cannot scroll). A consecutive Double-page Ctrl + wheel zoom gesture keeps its original anchor; if the gesture pauses at 110% for more than about 0.65 seconds and then continues, the left page may keep a centring offset of about 6px (6.6px in the measured case).
+- **100% is the fit baseline:** in Fit page it means the whole page fits in the reading area; in Double page it means both pages plus the gutter fit completely (a single-page group fits as a single page); in Continuous mode it means the page width fits the reading area exactly (with a fixed scrollbar gutter reserved). It is not a 1:1 mapping of source pixels.
 - **Only the page zooms:** Ctrl + wheel never enlarges the toolbar, text, or window; Electron's native page zoom is intercepted.
 - The toolbar **− / percentage / +** buttons are step controls equivalent to the wheel. A changed percentage is highlighted and clicking it restores 100%; at 50% and 400% zoom stops, and the corresponding − or + button is disabled.
-- Zoom is kept across page turns, page jumps, and "Start over" within the same comic. **Switching between Fit page and Continuous, clicking the active mode again, refreshing the comic, or reopening the plugin** resets it to 100%.
+- Zoom is kept across page turns, group changes, page jumps, and "Start over" within the same comic. **Switching reading modes, toggling First page single, clicking the active mode again, refreshing the current comic, or reopening the plugin** resets it to 100%.
 - **Wheel while zoomed in Fit page:** plain wheel input first scrolls the current page vertically; continue down at the bottom to reach the next page's top; continue up at the top to reach the previous page's bottom. First and last pages never wrap. If the page fits completely (for example after zooming out), the wheel turns pages directly.
-- **Wheel while zoomed in Continuous:** plain wheel input still just scrolls the stitched column natively; reaching a page boundary does not turn a page (all pages are already joined). Use the horizontal scrollbar, touchpad, or `Shift` + wheel to see the left and right sides.
-- Resizing the window or entering/leaving fullscreen re-fits to the new size while keeping the zoom percentage; Continuous mode also keeps the top page, in-page position, and zoomed horizontal reading position.
+- **Wheel while zoomed in Double page:** plain wheel input first scrolls the current group vertically; continue down at the bottom to reach the next group's top; continue up at the top to reach the previous group's bottom; first and last groups never wrap. The whole group zooms together, so the 6px gutter widens with zoom (for example 7.26px at 121%); use the scrollbar, touchpad, or `Shift` + wheel to view it horizontally. If the group fits completely (for example after zooming out), the wheel turns groups directly.
+- **Wheel while zoomed in Continuous:** plain wheel input still just scrolls the stitched strip natively; reaching a page boundary does not turn a page (all pages are already joined). Use the horizontal scrollbar, touchpad, or `Shift` + wheel to see the left and right sides.
+- Resizing the window or entering/leaving fullscreen re-fits to the new size while keeping the zoom percentage; Fit page / Double page keep the current page or group (zoomed scroll positions converge to the new valid range); Continuous mode also keeps the top page, in-page position, and zoomed horizontal reading position.
 
 ![Ctrl + wheel zoom used to inspect page details, with the current percentage shown in the toolbar](docs/screenshots/zoom.png)
 
@@ -109,26 +119,32 @@ In the reader window, hold `Ctrl` and scroll the mouse wheel. The code also acce
 - When the page is zoomed in, the wheel scrolls the current page vertically first and turns at the boundary; see [Zoom](#zoom).
 - The wheel acts on the comic area; scrolling over the top toolbar or bottom footer does not turn pages.
 
-**When the wheel does not turn pages in Fit page mode**
+**Double page**
+
+- At 100%, one mouse-wheel notch down turns to the next group and one notch up turns to the previous group; a trackpad gesture turns at most one group, and momentum events from the same gesture are ignored; the first and last groups stop and never wrap.
+- When a group is zoomed in, the wheel first scrolls the current group vertically and turns groups at the boundary; turning down reaches the next group's top, turning up reaches the previous group's bottom; the rules match Fit page. If the group fits completely (for example after zooming out), the wheel turns groups directly.
+- Double page obeys the restrictions below too: page-turning wheel input is blocked while loading; Shift / Alt / horizontal-dominant gestures do not turn groups; scrolling over the toolbar or footer does not turn groups; Ctrl / Meta + wheel is for zoom.
+
+**The following do not turn pages in Fit page and Double page modes**
 
 - Scrolling while holding `Shift` or `Alt`; `Ctrl` / `Meta` + wheel is used for zoom, not page turning.
 - Scrolling with the pointer over the top toolbar or the bottom footer.
 - Horizontal-dominant gestures.
-- Page-turning wheel input while a new page is still loading, decoding, or being positioned (usually brief); it resumes once the page is ready. Ctrl + wheel zoom is not blocked by this.
+- Page-turning wheel input while a new page or group is still loading, decoding, or being positioned (usually brief); it resumes when loading completes. Ctrl + wheel zoom is not blocked by this.
 
-Trackpad gestures and mouse wheels are distinguished in Fit page mode: a trackpad gesture turns only one page, while a mouse wheel can turn page by page; a short guard interval between rapid turns prevents one accidental scroll from crossing too many pages. Continuous mode simply uses native scrolling.
+Trackpad gestures and mouse wheels are distinguished in Fit page and Double page: a trackpad gesture turns at most one page / group, while a mouse wheel can turn page by page; a short guard interval between rapid turns prevents one accidental scroll from crossing too many pages. Continuous mode leaves everything to native scrolling.
 
 ### Keyboard shortcuts
 
-| Key | Fit page | Continuous |
-| --- | --- | --- |
-| `←` / `PageUp` | Previous page | Jump to the previous page's top |
-| `→` / `PageDown` / `Space` | Next page | Jump to the next page's top |
-| `Home` / `End` | First page / last page | Jump to the top of the first / last page |
-| `F` | Enter or leave fullscreen | Enter or leave fullscreen |
-| `Esc` | Leave fullscreen (does not close the window) | Leave fullscreen (does not close the window) |
+| Key | Fit page | Double page | Continuous |
+| --- | --- | --- | --- |
+| `←` / `PageUp` | Previous page | Previous group | Jump to the previous page's top |
+| `→` / `PageDown` / `Space` | Next page | Next group | Jump to the next page's top |
+| `Home` / `End` | First page / last page | First group / last group | Jump to the top of the first / last page |
+| `F` | Enter or leave fullscreen | Enter or leave fullscreen | Enter or leave fullscreen |
+| `Esc` | Leave fullscreen (does not close the window) | Leave fullscreen (does not close the window) | Leave fullscreen (does not close the window) |
 
-To jump to a page, type a page number in the page box at the bottom and press `Enter` or click **Jump**. Keyboard shortcuts do not navigate while a text field is focused. `Esc` exits fullscreen only; close the reader window to leave the reader.
+To jump to a page, type a page number in the page box at the bottom and press `Enter` or click **Jump**. In Double page, typing any page in a group shows the group containing it; the field normalises to the group start and displays the range. Keyboard shortcuts do not navigate while a text field is focused. `Esc` exits fullscreen only; close the reader window to leave the reader.
 
 Zoom with `Ctrl` + wheel or the toolbar − / percentage / + buttons; there are currently no dedicated zoom keyboard shortcuts.
 
@@ -136,7 +152,7 @@ Zoom with `Ctrl` + wheel or the toolbar − / percentage / + buttons; there are 
 
 To try the reader without using your own archive, import the bundled original demo comic into Eagle:
 
-- [`samples/eagle-zip-reader-demo.zip`](samples/eagle-zip-reader-demo.zip) — import it into Eagle as a regular item, select it, and open **ZIP 漫画阅读器**. It has 6 pages, including one tall page; switch to **连续** to scroll through the whole little book, or zoom into page 4 to try zooming and horizontal panning in Continuous mode.
+- [`samples/eagle-zip-reader-demo.zip`](samples/eagle-zip-reader-demo.zip) — import it into Eagle as a regular item, select it, and open **ZIP 漫画阅读器**. It has 6 pages, including one tall page; switch to **Double page** to see `[1,2] [3,4] [5,6]`, or turn on **First page single** for `[1] [2,3] [4,5] [6]`; switch to **Continuous** to scroll directly through the whole little book, and you can also zoom into page 4 to try Continuous-mode zooming and horizontal scrolling.
 - [`samples/README.md`](samples/README.md) — about the demo, how to import it, and licensing notes.
 - [`samples/make_demo.py`](samples/make_demo.py) — a Pillow script that regenerates all of the demo pages.
 
@@ -146,15 +162,15 @@ To try the reader without using your own archive, import the bundled original de
 
 ### Local progress
 
-- Reading progress is stored only on this computer, under Eagle's user-data directory: `eagle-zip-reader/progress.json` (on Windows, `%APPDATA%\Eagle\eagle-zip-reader\progress.json`).
-- Progress is kept per Eagle item as one page number. Fit page records the current page; Continuous records the page at the top of the viewport. Reopening the same ZIP resumes at that page (at its top). If the archive now has fewer pages, the saved position is clamped to a valid page and a notice is shown. Continuous mode does not record an exact in-page scroll offset.
-- **Start over** resets the current comic's progress to page 1 and scrolls to the top of page 1; zoom is kept. Deleting `progress.json` clears all resume records for the reader; it does not affect the ZIP files or the Eagle library.
+- Reading progress is stored only on this computer, under Eagle's user-data directory: `eagle-zip-reader\progress.json` (on Windows, `%APPDATA%\Eagle\eagle-zip-reader\progress.json`).
+- Progress is kept per Eagle item as one page number. Fit page records the current page; Double page records the group's start page; Continuous records the page at the top of the viewport. Reopening the same ZIP resumes at that page (at its top). If the archive now has fewer pages, progress is clamped to a valid page and a notice is shown. Continuous mode does not record an exact in-page scroll offset, and Double page does not record the pairing mode.
+- **Start over** resets the current comic's progress to page 1 (the first group in Double page) and scrolls back to the top; zoom is kept. Deleting `progress.json` clears all resume records for the reader; it does not affect the ZIP files or the Eagle library.
 - Progress is not written into the ZIP, nor into Eagle's names, tags, notes, or other metadata.
 
 ### Read-only, offline, and no telemetry
 
 - The reader is read-only: it does not modify the ZIP or the Eagle item, and it never extracts images or other archive contents to disk or a temporary directory.
-- **Fit page** reads and decompresses pages on demand and retains the current page and its immediate neighbors. **Continuous** reads each page once when entering, only to parse its image header and learn the aspect ratio; decompressed page data is verified and then discarded, not retained. It then creates, decodes, and retains images only around the viewport and in the scroll direction — about "visible pages + 7 ahead + 3 behind" — and releases them when they leave that window. Every page read is still checked against its recorded length and CRC-32.
+- **Fit page** reads and decompresses the current page and its neighbors on demand, retaining the current page and the pages immediately before and after it. **Double page** reads the two pages of the current group in parallel and preloads one group before and one after, retaining the current group and one group on each side (at most 6 pages) and revoking the corresponding resources as pages leave that window. **Continuous** reads each page once in order on entry only to read its image header and measure its aspect ratio; the decompressed image data is discarded after verification and not retained. It then creates, decodes, and retains images only for pages near the viewport and in the scroll direction — about "visible pages + 7 ahead + 3 behind" — and revokes the corresponding resources as they leave that window. Every page read is still checked against its recorded length and CRC-32.
 - The plugin makes no network requests and sends no telemetry. All interface assets ship with the plugin, and `index.html` sets a Content-Security-Policy that restricts remote content.
 - Archive content is never rendered as HTML or executed as script; only recognized image entries are decoded, as images.
 - No third-party npm packages are used at runtime: ZIP parsing, decompression, CRC checking, natural sorting, image-type detection, image-header dimension parsing, and the interface are all implemented in this repository.
@@ -165,11 +181,14 @@ To try the reader without using your own archive, import the bundled original de
 - **Entry point:** only a single `.zip` item selected in Eagle can be opened. There is no standalone file picker or drag-and-drop entry for ZIPs that are not in Eagle, and double-clicking a ZIP in Eagle does not open it directly in the reader. With zero or multiple items selected, or a non-ZIP selection, the reader explains what to select.
 - **Archive formats:** `.zip` only (the extension check is case-insensitive). `.cbz`, RAR, CBR, 7Z, PDF, and EPUB are not supported. Encrypted and multi-disk ZIPs are rejected; store (0) and deflate (8) are the only supported compression methods.
 - **Image formats:** JPG, JPEG, PNG, and WebP only. GIF, AVIF, HEIC, and other formats are not treated as pages; non-image files are ignored.
-- **Reading modes:** Fit page and single-column Continuous only. There are no double-page spreads, right-to-left reading, drag-to-pan gestures, double-click reset, rotation, or bookmarks. In Continuous mode all pages have the same width and sit flush against each other; per-page widths, gaps, or masonry layouts are not supported. There is no custom wheel easing; speed and momentum come from the system / Chromium.
+- **Reading modes:** Fit page, Double page, and single-column Continuous scrolling only. There is no right-to-left reading, drag-to-pan, double-click reset, rotation, or bookmarks. Double page fixes the earlier page on the left; it does not auto-detect wide artwork spanning two pages or additional single pages (for example a title page after the cover). **First page single** applies only to page 1 and only lets the first page occupy a spread on its own, without stretching the cover; pages are paired in order, two at a time, with no manual reordering. In Continuous mode all pages have the same width and sit flush against each other; per-page widths, gaps, or masonry layouts are not supported. There is no custom wheel easing; speed and momentum come from the system / Chromium.
+- **Double page progress and switching:** In Double page and First page single, the page number and progress use the group start; typing the second page of a group or jumping normalises to the group start. Switching Fit page / Continuous to Double page and back may land on the group-start page (for example, Fit page page 4 → Double page pages 3–4 → Fit page page 3). Reopening the plugin defaults to Fit page; Double page and First page single are kept only within the current window session (refresh current book or switch books keeps them).
+- **Double page loading, errors, and window changes:** Entering Double page does not pre-scan the whole book like Continuous; when quickly jumping to a far target group, the target pages still need a brief read / decode, with a loading message shown meanwhile. If only one page of a group fails, the failed side reserves the successful page's display size. Retrying a single page re-reads only the failed page; the other page stays visible, and after re-layout the reading position is restored around the reading-area centre (the layout may reflow once if the two pages have different actual sizes). Retrying the whole group re-reads both pages and returns to the group top. If the whole group fails, buttons / keyboard / wheel can leave the group or retry it. Resizing / fullscreen while Double page is zoomed keeps the current group and zoom, but does not guarantee preserving the exact zoomed pan position (scroll positions converge to the valid range).
+- **Double-page zoom and trailing padding:** So that a right-page pointer anchor can also be reached at 110%, the reading area's right / bottom padding is included in the scrollable overflow once a Double-page spread overflows when zoomed. As a result, some zoom levels that only slightly exceed the content (for example, two 900×1350 pages at 121%) may show an extra horizontal scrollbar of about 6px. 100% and 50% are unaffected. The zoom anchor is kept per continuous zoom gesture; if the gesture pauses for more than about 0.65 seconds, or the pointer is moved, the page is scrolled, or the page / mode is changed, the next zoom uses the new current position as its anchor.
 - **Continuous preparation:** before entering Continuous mode the reader sequentially reads every page to measure its aspect ratio. With very many pages or a very large ZIP, "正在准备连续滚动" lasts longer (progress is shown; switch to Fit page to cancel). This is an extra read pass; pages are read again on demand afterwards.
 - **Continuous preloading:** preloaded pages appear immediately, but an instant jump to a very distant unloaded page may briefly show a reserved placeholder; there is no low-resolution preview first. If a page's header cannot be parsed (for example, an unusually large or damaged header), an average ratio is used for its placeholder and corrected to the real ratio after loading while keeping the viewport top; a page that cannot be decoded shows an error and retry on that page. JPEG / WebP images carrying an EXIF orientation (for example a phone photo with Orientation 5–8) are not rotated from the header: the header gives the pre-rotation dimensions, while Chromium displays the rotated image, so the page height is corrected to its real `naturalWidth / naturalHeight` after decode while keeping the viewport top. Such images may therefore cause one height adjustment.
 - **Short pages and pages sharing the viewport:** when a tail contains very short pages, or zooming out puts several pages in the viewport, their page tops may not be individually reachable at the viewport top. Natural scrolling then picks the page at the viewport top (or the last page at the bottom); a target chosen via previous/next, arrow keys, page jumps, Home/End, or resume is kept as the current page until the next scroll.
-- **Progress:** local only, with one saved page per Eagle item. There is no exact in-page scroll position, multi-bookmark list, reading-history screen, or cross-device sync. Reopening the plugin starts in Fit page mode again; Continuous mode is not kept across window restarts.
+- **Progress:** local only, with one saved page per Eagle item. There is no exact in-page scroll position, multi-bookmark list, reading-history screen, or cross-device sync. Reopening the plugin starts in Fit page mode again; Continuous, Double page, and First page single states are not kept across window restarts.
 - **Robustness:** damaged archives or pages are reported and can be retried, but the reader does not repair or rebuild ZIPs. Pages or archives over the safety limits are refused. Limits: at most 50,000 entries, a 64 MiB central directory, and 128 MiB per page compressed and uncompressed.
 - **Interface language:** the reader interface is currently in Simplified Chinese only. This README is available in Chinese and English.
 
@@ -183,18 +202,19 @@ Requires Node.js 20 or newer (verified locally with Node.js 24.11.1; CI covers N
 npm test
 ```
 
-This runs `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js`: **38 tests** in total — 5 for the ZIP core, 12 for the wheel-turn decision gate, 8 for zoom calculations, 5 for image-header dimension parsing, and 8 for continuous-scroll geometry / preload planning.
+This runs `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js`: **51 tests** in total — 5 for the ZIP core, 12 for the wheel-turn decision gate, 8 for zoom calculations, 5 for image-header dimension parsing, 8 for continuous-scroll geometry and preload planning, and 13 for double-page pairing, First page single, and layout calculations.
 
 - **ZIP core** (`tests/zip-archive.test.js`): natural ordering; nested folders and system metadata filtering; store / deflate; data descriptors; UTF-8 and GBK filenames; ZIP64; invalid ZIP; encrypted entries; CRC corruption.
 - **Wheel gate** (`tests/wheel-turn-gate.test.js`): pixel / line / page delta normalization; one notch per page in Fit page mode; trackpad gesture one page per gesture and momentum suppression; cooldown; direction reversal; native-scroll bypass; state reset.
 - **Zoom calculations** (`tests/zoom-control.test.js`): the 50%–400% range and limits; wheel direction; 10% relative steps; smooth accumulation of high-resolution input; line / page `deltaMode` and per-event cap; button steps; invalid input; percentage formatting.
 - **Image dimensions** (`tests/image-size.test.js`): PNG, baseline and progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated files, bad start codes, wrong formats, and oversized dimensions; cross-checked against the real PNG / JPEG / WebP pages in the committed demo ZIP.
 - **Continuous scrolling** (`tests/continuous-scroll.test.js`): page-boundary ownership and 0.5px tolerance; visible range; preload order and retention for rest / fast / upward scrolling; first and last pages and tiny books; invalid input.
+- **Spread pairing and layout** (`tests/spread-layout.test.js`): 1–40 pages with First page single on / off; every page belongs to exactly one group; jumping to the second page of a group normalises correctly; fixed-anchor round trips are reversible; odd / even totals and single- and double-page boundaries; strict boolean options; invalid input; fit calculations for two-page and single-page groups, different aspect ratios, the 6px gutter, zoom, and invalid geometry inputs.
 
 ### Development and packaging
 
 ```powershell
-npm run lint:syntax   # syntax-check the six front-end scripts
+npm run lint:syntax   # syntax-check the seven front-end scripts
 npm run package       # commit first; builds dist/eagle-zip-reader-v<version>.zip from HEAD
 ```
 
@@ -202,25 +222,24 @@ npm run package       # commit first; builds dist/eagle-zip-reader-v<version>.zi
 
 ### Browser interaction and scroll-geometry verification
 
-Outside the repository, a temporary headless Chrome (159.0.8154.59) harness loaded the same `index.html`, CSS, and all `js/*.js`, substituting only the Eagle API, ZIP reading, and disk progress with temporary doubles. Chromium wheel events from the real input pipeline (including the `Ctrl` modifier), mouse clicks, and keyboard events were dispatched over CDP. **All 11 scenarios passed, with 379 assertions in total**, including:
+Outside the repository, a temporary headless Chrome (159.0.8154.59) harness loaded the same `index.html`, CSS, and all `js/*.js`, substituting only the Eagle API, ZIP reading, and disk progress with temporary doubles. Chromium wheel events from the real input pipeline (including the `Ctrl` modifier), mouse clicks, and keyboard events were dispatched over CDP. **All 17 scenarios passed, with 5,384 assertions in total**: 12 Double-page scenarios / 5,166 assertions, and 5 v0.4.0 existing-mode regression scenarios / 218 assertions. This included:
 
-- Continuous layout geometry; initial preload window (for a 30-page book, only the visible page + 4 ahead are decoded first); trusted native wheel scrolling; forward/upward prefetch and old-page eviction during fast scrolls and far jumps; active page and progress updates; buttons and keyboard jumps; refresh; mode switching.
-- Slow loading (12 pages, 100ms each): preparation progress; zoom preset while preparing; four pages loading in parallel after jumping to an unloaded page; reserved heights that never shift; no full-area overlay; switching back to Fit page cancels preparation.
-- Short pages and unreachable page tops: in a tall window at 50% zoom, `End`, page jumps, previous/next, and reload-resume still select the target page when its top cannot reach the viewport top; page-by-page navigation also works when the whole book is shorter than the viewport (no scrolling possible). Changing only the window height refreshes the visible range and loads newly exposed pages.
-- Continuous zoom: pointer and centre anchors; 50% centring; horizontal panning at 400%; disabled limits; zoom kept across page turns and Start over; reset on refresh / mode switch; step zoom 100%→110%→121%; keeping in-page and horizontal position when the window changes between 900×700 and 1400×900.
-- Single-page read failure: placeholder, per-slot error card, successful retry via Space on the focused button, and correction of the reserved ratio to the real dimensions.
-- Fit page regressions: wheel page turning, trackpad momentum, boundary turns after zoom, Ctrl + wheel zoom and pointer anchoring, resizing, buttons and keyboard, fullscreen.
+- Double-page pairing and First page single: 1/2/3/5/6/7/12 pages, both toggle states, mixed aspect ratios and lone pages; `End` / `Home` / Previous group / Next group / arrow keys / PageUp / PageDown / Space / page jumps (including typing the second page of a group) / Start over; the reversible First page single anchors `[6] ↔ [5,6]` and `[2] ↔ [1,2]`, toggling after a jump to the second page of a group, group-start progress, and the toast.
+- Double-page wheel and zoom: group turns at 100%, scrolling inside the group to the boundary before turning when zoomed, turning up landing at the bottom, one trackpad gesture turning one group, no false turns from Shift / Alt / horizontal gestures, and input blocked while loading; Ctrl + wheel pointer / centre anchoring (100→110→121→133.1→146.41→161.05%), the pointer on the left page, right page, and gutter, distinguishing anchorable directions from clamped ones, 50% centring, all four corners reachable at 400% (`double-zoom-anchor`, 380 checks), the 6px gutter scaling with zoom, zoom kept across group changes and Start over, reset on switching modes / refresh / clicking the active mode, and 900×700↔1400×900 and fullscreen. A new `double-anchor-fixes` scenario adds 38 checks: a fixed pointer at 100→110→121% drifts 0.39px, and 25×1px high-resolution steps from 146.41→150% drift 0.21px (the Important anchor drift and Minor 1px stall found in review are fixed).
+- Double-page loading and errors: the current two pages load concurrently, slow-loading text and interception, stale slow responses not overwriting fast turns, and cancelling loading when switching modes; a single-page failure reserves the successful page's width and height and can be retried independently (during a retry the successful page stays visible, there is no full-screen loading, and zoom and scroll position are preserved); whole-group failure shows a full-screen error, can be left by turning groups, and offers Retry both pages; single-page group failure; decode failures drop the cached page and are re-read on retry.
+- Double-page preloading and mode session: the `[g-1,g,g+1]` retention window (at most 6 pages) and First page single windows, far-jump eviction, no re-reading of cached pages, and Blob URL conservation; page / group-start keeping across Fit page ↔ Double page ↔ Continuous; First page single and Double page state kept on same-window refresh / book switch; reopening restores the default Fit page with First page single off; toolbar, footer, and reading area do not overflow at 1154×930 / 1170×989 / 1122×812 / 900×700 / 760×520.
+- v0.4.0 existing-mode regressions: Fit page input / wheel / Ctrl + wheel anchors / boundary turns / fullscreen; Continuous native scrolling and preloading (30 pages), zoom, and window changes — 5 scenarios, 218 assertions, all passed.
 
-The harness depends on the local Chrome installation and is not part of the repository or CI; detailed group counts and scope are in [`docs/testing.md`](docs/testing.md) (Chinese).
+The harness depends on the local Chrome installation and is not part of the repository or CI; more detailed group assertion counts and reproduction scope are in [`docs/testing.md`](docs/testing.md) (Chinese).
 
 ### Eagle verification summary
 
-In this round, on Windows / Eagle 4.0.0 Build 23, two supplementary checks were done:
+This round added two kinds of supplementary checks on Windows / Eagle 4.0.0 Build 23:
 
-- Updated screenshots in [docs/screenshots/](docs/screenshots/) (`fit-page.png`, `continuous.png`, `zoom.png`) were captured in the Chrome harness with the original demo ZIP. They load the reader's real HTML / CSS / JS and do not include Eagle's system title bar.
-- In Eagle, a **real 29-page, ~17.7 MB WebP comic** was opened. Using accessibility-tree button invocations, page-number input, and native scrollbar-track clicks, the following were checked: 29 page groups in Continuous mode; current page tracking with scrollbar scrolling; previous/next; 121% zoom; fullscreen 2560×1440 and restore; zoom reset; Fit page ↔ Continuous switching; Start over; page-number jump; and scrolling across a page boundary with the scrollbar. No screenshots or title/content of that real comic were recorded; the full record is in [`docs/testing.md`](docs/testing.md) (Chinese).
+- The five updated [interface screenshots](docs/screenshots/) (`fit-page.png`, `double-page.png`, `first-page-single.png`, `continuous.png`, `zoom.png`) were captured in the Chrome test harness using the repository's original demo ZIP. They load the reader's real HTML / CSS / JS and do not include Eagle's system title bar.
+- The 11 runtime files of v0.5.0 were synced to the local Eagle plugin, with SHA-256 hashes matching the repository; after closing the old window, the plugin was reopened from the `P` panel and checked on a **real 29-page, ~17.7 MB WebP comic**: the default Fit page / 100% and resume; Double page `[27,28]` side by side (two images in the accessibility tree, page number, range, path); First page single `[26,27] ↔ [27,28]` reversible toggling and the cover page shown alone; page jumps to 28 (second page of a group, normalised), 29 (lone last page), and 1; Previous group / Next group; 121% zoom; fullscreen 2560×1440 and restore; **real plain wheel input** turning groups at 100%, scrolling inside the group to the boundary before turning at 121%, and landing at the bottom when turning up; Continuous ↔ Double page ↔ Fit page; Start over; and finally restoring page 25 (the position at the start of the round), ending on Double page `[25,26]`, 100%, with First page single off. No content of that real comic was captured or recorded; the full record is in [`docs/testing.md`](docs/testing.md) (Chinese).
 
-**Limitations (stated plainly):** the desktop-level CUA wheel API needs a quiet foreground, but the test machine kept reporting `USER_ACTIVE`, so **no real plain or Ctrl + wheel event was delivered inside Eagle this round**. Real wheel and Ctrl + wheel input paths were verified in the Chrome harness with Chromium wheel events (using the same `js/app.js`), while native scrolling in Eagle was verified with scrollbar-track clicks and page controls. Not separately tested: real wheel / Ctrl + wheel inside Eagle, a physical trackpad, macOS or other Eagle versions; no performance baseline was made for 300+ page / 500 MB ZIPs. See [`docs/testing.md`](docs/testing.md) (Chinese) for details.
+**Limitations (stated plainly):** This round the plain wheel was verified in Eagle through the CUA window-level scroll interface (not physical mouse / trackpad hardware). **Ctrl + wheel could not be verified in Eagle**: when CUA sent the Ctrl key and the scroll separately, the scroll was handled as a plain wheel (turning groups instead of zooming). Ctrl + wheel, pointer anchoring, and 1px high-resolution steps were therefore verified with Chromium's real input in the Chrome harness (loading the same `js/app.js`). Not separately tested: Ctrl + wheel inside Eagle, a physical trackpad, keyboard input in Eagle, arbitrary window dragging, macOS, or other Eagle versions; no performance baseline was made for 300+ page / 500 MB ZIPs. See [`docs/testing.md`](docs/testing.md) (Chinese) for details.
 
 ## Project structure
 
@@ -228,17 +247,19 @@ In this round, on Windows / Eagle 4.0.0 Build 23, two supplementary checks were 
 | --- | --- |
 | [`manifest.json`](manifest.json) | Eagle window plugin manifest |
 | [`index.html`](index.html) | Reader window markup, icons, and Content-Security-Policy |
-| [`css/app.css`](css/app.css) | Dark / light interface styles, continuous strip and page placeholders |
-| [`js/app.js`](js/app.js) | Window interaction, Fit page / Continuous reading, preloading, zoom, fullscreen, progress saving |
+| [`css/app.css`](css/app.css) | Dark / light interface, double-page spread, continuous strip, and in-page placeholder styles |
+| [`js/app.js`](js/app.js) | Window interaction, Fit page / Double page / Continuous reading, preloading, zoom, fullscreen, progress saving |
+| [`js/spread-layout.js`](js/spread-layout.js) | Double-page pairing, First page single, group membership, and double-page size calculation (pure logic) |
 | [`js/continuous-scroll.js`](js/continuous-scroll.js) | Continuous-scroll geometry, current page, visible range, and preload window (pure logic) |
 | [`js/image-size.js`](js/image-size.js) | Read width / height from PNG / JPEG / WebP file headers (pure logic) |
 | [`js/zip-archive.js`](js/zip-archive.js) | Read-only ZIP parsing and on-demand page decompression core |
-| [`js/wheel-turn-gate.js`](js/wheel-turn-gate.js) | Wheel / trackpad page-turn decision state machine for Fit page mode |
+| [`js/wheel-turn-gate.js`](js/wheel-turn-gate.js) | Wheel / trackpad page-turn decision state machine for Fit page and Double page modes |
 | [`js/zoom-control.js`](js/zoom-control.js) | Ctrl + wheel zoom multiplier calculation and limits |
 | [`tests/zip-archive.test.js`](tests/zip-archive.test.js) | ZIP core tests |
 | [`tests/wheel-turn-gate.test.js`](tests/wheel-turn-gate.test.js) | Wheel gate tests |
 | [`tests/zoom-control.test.js`](tests/zoom-control.test.js) | Zoom calculation tests |
 | [`tests/image-size.test.js`](tests/image-size.test.js) | Image-header dimension parsing tests |
+| [`tests/spread-layout.test.js`](tests/spread-layout.test.js) | Double-page pairing, First page single, and layout calculation tests |
 | [`tests/continuous-scroll.test.js`](tests/continuous-scroll.test.js) | Continuous-scroll geometry and preload-plan tests |
 | [`docs/basic-functions.md`](docs/basic-functions.md) | Product requirements and acceptance baseline (Chinese) |
 | [`docs/testing.md`](docs/testing.md) | Test environment, cases, and uncovered items (Chinese) |
