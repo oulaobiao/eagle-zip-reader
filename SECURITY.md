@@ -6,8 +6,8 @@ Eagle ZIP Comic Reader is a local, read-only reader for `.zip` comics that runs 
 
 | Version | Supported |
 | --- | --- |
-| 0.2.x (current release: 0.2.0) | Yes |
-| 0.1.0 and earlier | No |
+| 0.3.x (current release: 0.3.0) | Yes |
+| 0.2.0 and earlier | No |
 
 Security fixes target the latest release. If you are using an older version, upgrade to the latest release first. The project runs in Eagle 4.0+; the only verified runtime at release time is **Eagle 4.0.0 Build 23 on Windows**.
 
@@ -70,7 +70,7 @@ The following are outside this project's security scope:
 
 ### Hardening tips for users
 
-- Download releases only from the [official GitHub repository](https://github.com/oulaobiao/eagle-zip-reader/releases). v0.2.0 is not distributed through Eagle's Plugin Center.
+- Download releases only from the [official GitHub repository](https://github.com/oulaobiao/eagle-zip-reader/releases). v0.3.0 is not distributed through Eagle's Plugin Center.
 - Keep Eagle and your operating system up to date.
 - Review the source or the release contents if you need to open archives from sources you do not fully trust. The project is small and readable on purpose, but it is not a general-purpose sandbox or antivirus product: it runs with Eagle's permissions and is designed specifically for local image archives.
 

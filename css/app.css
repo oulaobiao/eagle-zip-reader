@@ -300,6 +300,70 @@ button:disabled {
     box-shadow: 0 1px 4px var(--shadow), 0 0 0 1px var(--border);
 }
 
+.zoom-control {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 3px;
+    gap: 1px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--raised);
+}
+
+.zoom-btn,
+.zoom-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.zoom-btn {
+    width: 26px;
+    padding: 0;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.zoom-reset {
+    min-width: 49px;
+    padding: 0 6px;
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+.zoom-btn:hover:not(:disabled),
+.zoom-reset:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--text);
+}
+
+.zoom-reset.is-modified {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+}
+
+.zoom-btn:disabled,
+.zoom-reset:disabled {
+    opacity: 0.34;
+}
+
+/* 100% 时重置按钮仅作为比例指示，保持清晰可读。 */
+.zoom-reset:disabled {
+    opacity: 0.78;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Reader                                                                     */
 /* -------------------------------------------------------------------------- */
@@ -317,7 +381,7 @@ button:disabled {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
-    overflow: hidden;
+    overflow: auto;
     background: radial-gradient(ellipse at 50% 35%, var(--stage-glow) 0%, var(--stage) 72%);
     scrollbar-color: #465062 transparent;
     scrollbar-width: thin;
@@ -336,8 +400,8 @@ button:disabled {
 
 .viewport {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
+    justify-content: flex-start;
     width: 100%;
     height: 100%;
     padding: 16px 20px;
@@ -345,8 +409,10 @@ button:disabled {
 
 #pageImage {
     display: block;
-    width: 100%;
-    height: 100%;
+    flex: 0 0 auto;
+    width: auto;
+    height: auto;
+    margin: auto;
     max-width: none;
     max-height: none;
     object-fit: contain;
@@ -362,23 +428,14 @@ button:disabled {
 }
 
 .stage[data-fit="width"] {
-    overflow-x: hidden;
-    overflow-y: auto;
+    /* 为纵向滚动条预留固定空间，避免缩放导致滚动条出现 / 消失时宽度基准跳动。 */
+    scrollbar-gutter: stable;
 }
 
 .stage[data-fit="width"] .viewport {
-    display: block;
     height: auto;
     min-height: 100%;
     padding: 0 0 28px;
-}
-
-.stage[data-fit="width"] #pageImage {
-    width: 100%;
-    height: auto;
-    max-width: none;
-    max-height: none;
-    object-fit: fill;
 }
 
 .overlay {

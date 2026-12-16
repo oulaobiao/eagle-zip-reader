@@ -33,12 +33,12 @@ npm test
 `npm test` maps to:
 
 ```powershell
-node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js
+node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js
 ```
 
 No `npm install` is needed: tests use only Node.js built-ins, and the plugin has no third-party runtime packages.
 
-To check the three front-end scripts for syntax errors as well:
+To check the four front-end scripts for syntax errors as well:
 
 ```powershell
 npm run lint:syntax
@@ -66,16 +66,18 @@ npm run lint:syntax
 
 Continuous integration (`.github/workflows/ci.yml`) runs both commands on Node.js 20, 22, and 24. It also builds the release ZIP on Node.js 24.
 
-The suite covers two areas:
+The suite covers three areas:
 
 - **ZIP core** (`tests/zip-archive.test.js`): natural ordering, nested paths and metadata filtering, store/deflate, data descriptors, UTF-8 and GBK names, ZIP64, invalid archives, encrypted entries, and CRC failures.
 - **Wheel-turn gate** (`tests/wheel-turn-gate.test.js`): pixel/line/page delta normalization, one notch per page, trackpad gesture limits and momentum suppression, cooldowns, direction changes, native-scroll bypass, and reset behavior.
+- **Zoom calculations** (`tests/zoom-control.test.js`): the 50%–400% range and limits, wheel direction, 10% relative steps, high-resolution accumulation, delta modes and per-event cap, button steps, invalid input, and percentage formatting.
 
 For changes that affect the UI or Eagle integration, also do a manual pass in Eagle and list what you tested, your Eagle version, and your OS in the pull request. Useful cases include:
 
 - opening a selected ZIP; previous/next page; first/last page (no wrap-around); page jump with valid and invalid input;
 - fit page and fit width, window resizing, and fullscreen on/off;
 - wheel paging: one notch = one page in fit-page mode; native scrolling first in fit-width mode; turning at the top/bottom boundary with the new page correctly positioned; pages that fit entirely; Ctrl/Meta/Shift/Alt combinations; scrolling over the toolbar or footer; trackpad gestures turning at most one page;
+- zoom: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset, zoom persistence across page turns and reset on fit-mode change / refresh; while zoomed, wheel scrolling before paging and boundary landing in both fit modes; toolbar stays at its own size (native page zoom blocked); resizing/fullscreen keeps the zoom percentage;
 - closing and reopening to resume progress, and "start over";
 - error states: nothing selected, several items selected, a non-ZIP item, a damaged or encrypted ZIP, and a ZIP with no supported images.
 
@@ -87,7 +89,7 @@ Detailed test records for the current release — environment, steps, and items 
 
 - **Plain, dependency-free JavaScript.** The plugin runs from `index.html` with classic scripts and Node.js built-ins (`fs`, `path`, `zlib`); there is no bundler, transpiler, or npm runtime dependency. Please do not introduce a build step or new runtime package without discussing it first.
 - **Match the existing style.** Four-space indentation, semicolons, single quotes, `'use strict'`, `const`/`let`, and small focused functions. Comments may be Chinese or English; match the file you are editing. User-facing strings are currently Simplified Chinese; keep new copy consistent and clear.
-- **Keep logic testable.** ZIP parsing lives in `js/zip-archive.js`; the wheel decision state machine lives in `js/wheel-turn-gate.js`. Both are dependency-free modules exported for Node's test runner and attached to `window` for the browser. Put new parsing or state logic in similarly pure modules under `js/` with tests under `tests/`; keep DOM and Eagle glue in `js/app.js`.
+- **Keep logic testable.** ZIP parsing lives in `js/zip-archive.js`; the wheel decision state machine lives in `js/wheel-turn-gate.js`; zoom multipliers and limits live in `js/zoom-control.js`. These are dependency-free modules exported for Node's test runner and attached to `window` for the browser. Put new parsing or state logic in similarly pure modules under `js/` with tests under `tests/`; keep DOM and Eagle glue in `js/app.js`.
 - **Add tests with behavior changes.** New ZIP edge cases, wheel heuristics, or error handling should have deterministic, offline tests. Follow the existing tests by creating synthetic fixtures with Node built-ins in a temporary directory and cleaning them up.
 - **Keep documentation in sync.** User-visible behavior, installation steps, shortcuts, limits, or data handling changes should update both `README.md` and `README.en.md` in the same pull request. If your change affects the issue templates, update both language hints. Notable user-visible changes belong in `CHANGELOG.md` when a release is prepared.
 

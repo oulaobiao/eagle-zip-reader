@@ -5,6 +5,13 @@
     const path = require('path');
     const { ZipArchive, ZipError, selectPages, mimeTypeForName } = window.ZipArchiveKit;
     const { createWheelTurnGate } = window.WheelTurnGateKit;
+    const {
+        applyWheelZoom,
+        applyStepZoom,
+        clampZoom,
+        formatZoomPercent,
+        DEFAULT_OPTIONS: ZOOM_OPTIONS
+    } = window.ZoomControlKit;
 
     const $ = (id) => document.getElementById(id);
     const els = {
@@ -13,12 +20,16 @@
         reloadSelectionBtn: $('reloadSelectionBtn'),
         fitContainBtn: $('fitContainBtn'),
         fitWidthBtn: $('fitWidthBtn'),
+        zoomOutBtn: $('zoomOutBtn'),
+        zoomResetBtn: $('zoomResetBtn'),
+        zoomInBtn: $('zoomInBtn'),
         restartBtn: $('restartBtn'),
         fullscreenBtn: $('fullscreenBtn'),
         fullscreenIcon: $('fullscreenIcon'),
         fullscreenLabel: $('fullscreenLabel'),
         reader: $('reader'),
         stage: $('stage'),
+        viewport: $('viewport'),
         pageImage: $('pageImage'),
         pageLoading: $('pageLoading'),
         pageLoadingText: $('pageLoadingText'),
@@ -54,6 +65,7 @@
         current: -1,
         fit: 'contain',
         fitEpoch: 0,
+        zoom: 1,
         wheelGate: createWheelTurnGate(),
         pageCache: new Map(),
         pagePromises: new Map(),
@@ -140,19 +152,191 @@
         els.pageFileMeta.textContent = pageName;
         els.pageFileMeta.title = pageName ? 'ZIP 内路径：' + pageName : '';
         els.pageImage.alt = pageName;
+        updateZoomUi();
+    }
+
+    function updateZoomUi() {
+        const hasPages = Boolean(state.archive && state.pages.length && state.current >= 0);
+        const percent = formatZoomPercent(state.zoom);
+        const atDefault = Math.abs(state.zoom - 1) < 0.0005;
+        els.zoomResetBtn.textContent = percent;
+        els.zoomResetBtn.title = atDefault
+            ? '当前缩放 ' + percent + '；按住 Ctrl + 滚轮缩放'
+            : '当前缩放 ' + percent + '；点击恢复 100%（Ctrl + 滚轮缩放）';
+        els.zoomResetBtn.setAttribute('aria-label', atDefault
+            ? '当前缩放 ' + percent
+            : '当前缩放 ' + percent + '，点击重置为 100%');
+        els.zoomResetBtn.classList.toggle('is-modified', !atDefault);
+        els.zoomResetBtn.disabled = !hasPages || atDefault;
+        els.zoomOutBtn.disabled = !hasPages || state.zoom <= ZOOM_OPTIONS.min + 0.0000001;
+        els.zoomInBtn.disabled = !hasPages || state.zoom >= ZOOM_OPTIONS.max - 0.0000001;
     }
 
     function setFit(mode) {
         if (mode !== 'contain' && mode !== 'width') return;
         state.fitEpoch += 1;
         state.fit = mode;
+        state.zoom = 1;
         els.stage.setAttribute('data-fit', mode);
         els.fitContainBtn.classList.toggle('is-active', mode === 'contain');
         els.fitWidthBtn.classList.toggle('is-active', mode === 'width');
         els.fitContainBtn.setAttribute('aria-pressed', String(mode === 'contain'));
         els.fitWidthBtn.setAttribute('aria-pressed', String(mode === 'width'));
-        els.stage.scrollTop = 0;
         state.wheelGate.reset();
+        els.stage.scrollTop = 0;
+        els.stage.scrollLeft = 0;
+        updateZoomUi();
+        if (isPageReady()) {
+            applyPageLayout(null);
+            els.stage.scrollTop = 0;
+            els.stage.scrollLeft = 0;
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Ctrl + 滚轮缩放
+    //
+    // 图片尺寸由 JS 按「当前适合方式 × 缩放倍率」计算；DOM 只负责滚动。
+    // 缩放以指针所在页面位置为中心；指针不在页面上时以阅读区中心为中心。
+    // ------------------------------------------------------------------------
+
+    function isPageReady() {
+        return Boolean(
+            state.archive &&
+            state.current >= 0 &&
+            els.pageImage.naturalWidth > 0 &&
+            els.pageImage.naturalHeight > 0 &&
+            els.pageImage.classList.contains('is-ready') &&
+            els.pageLoading.hidden &&
+            els.pageError.hidden
+        );
+    }
+
+    function canMeasurePageImage() {
+        return Boolean(
+            state.archive &&
+            state.current >= 0 &&
+            !els.reader.hidden &&
+            els.pageImage.naturalWidth > 0 &&
+            els.pageImage.naturalHeight > 0
+        );
+    }
+
+    // 计算 100% 缩放时，当前页在当前适合方式下的显示尺寸。
+    function pageBaseSize() {
+        const naturalWidth = els.pageImage.naturalWidth;
+        const naturalHeight = els.pageImage.naturalHeight;
+        if (!naturalWidth || !naturalHeight) return null;
+        const viewportStyle = getComputedStyle(els.viewport);
+        const padX = (parseFloat(viewportStyle.paddingLeft) || 0) + (parseFloat(viewportStyle.paddingRight) || 0);
+        const padY = (parseFloat(viewportStyle.paddingTop) || 0) + (parseFloat(viewportStyle.paddingBottom) || 0);
+
+        if (state.fit === 'width') {
+            // 宽度模式已用 scrollbar-gutter 预留纵向滚动条空间，clientWidth 不随放大而变化。
+            const width = Math.max(0, els.stage.clientWidth - padX);
+            return { width, height: width * naturalHeight / naturalWidth };
+        }
+
+        // 适合整页用滚动容器完整的内框（含滚动条占位）作基准。滚动条出现后
+        // 不重新缩小基准，否则放大到 110% 时会被新出现的滚动条“吃掉”一截。
+        const width = Math.max(0, els.stage.offsetWidth - padX);
+        const height = Math.max(0, els.stage.offsetHeight - padY);
+        const scale = Math.min(width / naturalWidth, height / naturalHeight);
+        return { width: naturalWidth * scale, height: naturalHeight * scale };
+    }
+
+    // 在改变缩放之前，记下指针（或阅读区中心）对应的页面相对位置。
+    function captureZoomAnchor(point) {
+        if (!isPageReady()) return null;
+        const stageRect = els.stage.getBoundingClientRect();
+        const imageRect = els.pageImage.getBoundingClientRect();
+        if (!(imageRect.width > 0) || !(imageRect.height > 0)) return null;
+        let clientX = point && Number.isFinite(point.clientX)
+            ? point.clientX
+            : stageRect.left + stageRect.width / 2;
+        let clientY = point && Number.isFinite(point.clientY)
+            ? point.clientY
+            : stageRect.top + stageRect.height / 2;
+        const overImage = clientX >= imageRect.left && clientX <= imageRect.right &&
+            clientY >= imageRect.top && clientY <= imageRect.bottom;
+        if (!overImage) {
+            clientX = stageRect.left + stageRect.width / 2;
+            clientY = stageRect.top + stageRect.height / 2;
+        }
+        return {
+            clientX,
+            clientY,
+            fx: Math.min(1, Math.max(0, (clientX - imageRect.left) / imageRect.width)),
+            fy: Math.min(1, Math.max(0, (clientY - imageRect.top) / imageRect.height))
+        };
+    }
+
+    // 按当前 fit 与 zoom 设置图片像素尺寸；传入 anchor 时，调整滚动位置让
+    // 缩放前的那个页面点仍停在同一个屏幕坐标上。
+    function applyPageLayout(anchor) {
+        if (!canMeasurePageImage()) return false;
+        const base = pageBaseSize();
+        if (!base || !(base.width > 0) || !(base.height > 0)) return false;
+        els.pageImage.style.width = (base.width * state.zoom).toFixed(2) + 'px';
+        els.pageImage.style.height = (base.height * state.zoom).toFixed(2) + 'px';
+        if (!anchor) return true;
+
+        const stage = els.stage;
+        const stageRect = stage.getBoundingClientRect();
+        const imageRect = els.pageImage.getBoundingClientRect();
+        if (!(imageRect.width > 0) || !(imageRect.height > 0)) return true;
+        const imageLeft = stage.scrollLeft + (imageRect.left - stageRect.left);
+        const imageTop = stage.scrollTop + (imageRect.top - stageRect.top);
+        const targetLeft = imageLeft + anchor.fx * imageRect.width - (anchor.clientX - stageRect.left);
+        const targetTop = imageTop + anchor.fy * imageRect.height - (anchor.clientY - stageRect.top);
+        stage.scrollLeft = Math.max(0, targetLeft);
+        stage.scrollTop = Math.max(0, targetTop);
+        return true;
+    }
+
+    function setZoom(nextZoom, options) {
+        if (!state.archive || state.current < 0) return false;
+        const target = clampZoom(nextZoom);
+        if (Math.abs(target - state.zoom) < 0.000001) return false;
+        const opts = options || {};
+        const applyNow = isPageReady();
+        const anchor = applyNow ? captureZoomAnchor(opts.anchor) : null;
+        state.zoom = target;
+        state.wheelGate.reset();
+        updateZoomUi();
+        if (applyNow) applyPageLayout(anchor);
+        return true;
+    }
+
+    let resizeFrame = 0;
+    function handleWindowResize() {
+        if (resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+            resizeFrame = 0;
+            if (!isPageReady()) return;
+            // 调整窗口 / 全屏时保持当前 scrollTop / scrollLeft（超出时由浏览器收敛），
+            // 不要把旧的阅读位置换算到新尺寸的另一个页内点；重新适配后仍停在页首或原处。
+            applyPageLayout(null);
+        });
+    }
+
+    let stageResizeObserver = null;
+
+    function handleZoomWheel(event) {
+        if (!event.ctrlKey && !event.metaKey) return;
+        // 阻止 Electron / Chromium 对整个插件窗口的原生缩放；这里只缩放漫画页面。
+        event.preventDefault();
+        if (event.altKey || event.shiftKey) return;
+        if (!state.archive || state.current < 0 || els.reader.hidden) return;
+        if (!Number.isFinite(event.deltaY) || Math.abs(event.deltaY) < 0.5) return;
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        const next = applyWheelZoom(state.zoom, {
+            deltaY: event.deltaY,
+            deltaMode: event.deltaMode,
+            pageHeight: els.stage.clientHeight
+        });
+        if (Math.abs(next - state.zoom) < 0.000000001) return;
+        setZoom(next, { anchor: { clientX: event.clientX, clientY: event.clientY } });
     }
 
     function setFullscreenUi(isFullscreen) {
@@ -272,6 +456,7 @@
     function invalidateReader() {
         state.session++;
         state.displayToken++;
+        state.zoom = 1;
         state.wheelGate.reset();
         const oldCache = state.pageCache;
         state.pageCache = new Map();
@@ -291,6 +476,10 @@
         els.pageError.hidden = true;
         els.pageImage.classList.remove('is-ready');
         els.pageImage.removeAttribute('src');
+        els.pageImage.style.width = '';
+        els.pageImage.style.height = '';
+        els.stage.scrollLeft = 0;
+        els.stage.scrollTop = 0;
         els.reader.hidden = true;
         updateNav();
     }
@@ -602,6 +791,7 @@
 
         // 新页从顶部开始时立刻归位，让加载提示留在可视区域内；从上一页向上翻时，
         // 等内容解码完再定位到底部，避免在旧页高度上计算滚动位置。
+        els.stage.scrollLeft = 0;
         if (scrollEdge === 'top') els.stage.scrollTop = 0;
         els.pageLoadingText.textContent = '正在加载第 ' + (index + 1) + ' 页…';
         els.pageLoading.hidden = false;
@@ -624,9 +814,12 @@
             els.pageImage.classList.add('is-ready');
             els.pageLoading.hidden = true;
             els.pageError.hidden = true;
+            // 先按当前显示比例与缩放倍率计算图片尺寸，再定位新的滚动位置。
+            applyPageLayout(null);
             // 滚轮向上翻页时把上一页定位到底部；若加载期间用户切换了显示比例，
             // 则以「切换显示比例会回到当前页顶部」为准，避免迟到的加载结果覆盖该重置。
-            const landAtBottom = scrollEdge === 'bottom' && fitEpochAtStart === state.fitEpoch && state.fit === 'width';
+            const landAtBottom = scrollEdge === 'bottom' && fitEpochAtStart === state.fitEpoch;
+            els.stage.scrollLeft = 0;
             els.stage.scrollTop = landAtBottom ? els.stage.scrollHeight : 0;
             preloadAround(index, archive);
             prunePageCache();
@@ -682,14 +875,20 @@
         goToPage(state.current + delta, options);
     }
 
-    // 适合宽度时，当前页超出阅读区才允许滚轮先滚动页面；其他情况把滚动量交给翻页判定。
+    // 当前页超出阅读区时允许滚轮先滚动页面：适合宽度下的长页、以及两种模式下放大后的页面。
+    // 页面完全放得下时，把滚动量交给翻页判定。
     function canScrollStage(direction) {
-        if (state.fit !== 'width' || !els.pageError.hidden) return false;
+        if (!els.pageError.hidden) return false;
         const stage = els.stage;
-        // .viewport 在宽度模式有 28px 底部留白；用图片自身的渲染高度判断是否真的放得下，
-        // 避免图片已经完整可见时还要先滚过一段留白才翻页。
-        const imageHeight = els.pageImage.getBoundingClientRect().height;
-        if (imageHeight > 0 && imageHeight <= stage.clientHeight + 1) return false;
+        // 用图片自身的实际位置判断是否真的超出阅读区。不能只看图片高度：
+        // 适合整页有 16px 上下留白、可能出现横向滚动条，图片高度略小于阅读区时
+        // 仍可能溢出几像素；适合宽度则有 28px 底部留白，图片完整可见时也不应滚动。
+        const imageRect = els.pageImage.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        const viewportBottom = stageRect.top + stage.clientHeight;
+        const imageOverflows = imageRect.height > 0 &&
+            (imageRect.top < stageRect.top - 1 || imageRect.bottom > viewportBottom + 1);
+        if (!imageOverflows) return false;
         const maxScroll = Math.max(0, stage.scrollHeight - stage.clientHeight);
         if (maxScroll <= 1) return false;
         return direction > 0
@@ -771,6 +970,7 @@
         state.wheelGate.reset();
         if (state.current === 0) {
             els.stage.scrollTop = 0;
+            els.stage.scrollLeft = 0;
             saveCurrentProgress();
         } else {
             goToPage(0);
@@ -789,6 +989,15 @@
         els.nextBtn.addEventListener('click', () => { goRelative(1); });
         els.fitContainBtn.addEventListener('click', () => { setFit('contain'); });
         els.fitWidthBtn.addEventListener('click', () => { setFit('width'); });
+        els.zoomOutBtn.addEventListener('click', () => {
+            setZoom(applyStepZoom(state.zoom, -1), { anchor: null });
+        });
+        els.zoomResetBtn.addEventListener('click', () => {
+            setZoom(1, { anchor: null });
+        });
+        els.zoomInBtn.addEventListener('click', () => {
+            setZoom(applyStepZoom(state.zoom, 1), { anchor: null });
+        });
         els.restartBtn.addEventListener('click', () => { restartReading(); });
         els.fullscreenBtn.addEventListener('click', () => { toggleFullscreen(); });
         els.pageForm.addEventListener('submit', (event) => {
@@ -800,6 +1009,12 @@
         els.retryPageBtn.addEventListener('click', () => { retryCurrentPage(); });
         els.pageImage.addEventListener('dragstart', (event) => { event.preventDefault(); });
         els.stage.addEventListener('wheel', handleStageWheel, { passive: false });
+        window.addEventListener('wheel', handleZoomWheel, { passive: false });
+        window.addEventListener('resize', handleWindowResize);
+        if (typeof ResizeObserver === 'function') {
+            stageResizeObserver = new ResizeObserver(handleWindowResize);
+            stageResizeObserver.observe(els.stage);
+        }
 
         document.addEventListener('keydown', (event) => {
             if (!state.archive || els.reader.hidden) return;
