@@ -1,0 +1,34 @@
+{
+    "name": "eagle-zip-reader",
+    "version": "0.2.0",
+    "private": true,
+    "description": "Offline single-page ZIP comic reader window plugin for Eagle, with wheel and trackpad page turning.",
+    "license": "MIT",
+    "author": "galby (https://github.com/oulaobiao)",
+    "homepage": "https://github.com/oulaobiao/eagle-zip-reader#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/oulaobiao/eagle-zip-reader.git"
+    },
+    "bugs": {
+        "url": "https://github.com/oulaobiao/eagle-zip-reader/issues"
+    },
+    "type": "commonjs",
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "test": "node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js",
+        "lint:syntax": "node --check js/app.js && node --check js/zip-archive.js && node --check js/wheel-turn-gate.js",
+        "package": "node scripts/package-release.mjs"
+    },
+    "keywords": [
+        "eagle",
+        "eagle-plugin",
+        "zip",
+        "comic-reader",
+        "offline",
+        "reader",
+        "electron"
+    ]
+}

@@ -1,0 +1,21 @@
+# Dependencies (the project itself has none)
+node_modules/
+
+# Local release artifacts
+dist/
+
+# Local test/build byproducts
+.ptc-repl-*
+*.tmp
+*.log
+__pycache__/
+*.pyc
+samples/pages/
+
+# Local Eagle / editor / OS files
+progress.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node:
+          - 20
+          - 22
+          - 24
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check JavaScript syntax
+        run: npm run lint:syntax
+
+      - name: Build release ZIP from the committed tree
+        if: matrix.node == 24
+        run: npm run package
+
+      - name: Upload release ZIP as a workflow artifact
+        if: matrix.node == 24
+        uses: actions/upload-artifact@v7
+        with:
+          name: eagle-zip-reader-release-zip
+          path: dist/eagle-zip-reader-v*.zip
+          if-no-files-found: error

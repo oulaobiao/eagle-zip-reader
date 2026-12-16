@@ -1,0 +1,94 @@
+name: "Bug report / 问题反馈"
+description: "Report a reproducible problem with the reader. / 反馈阅读器可复现的问题。"
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Eagle ZIP Comic Reader better.
+
+        - Search the [existing issues](https://github.com/oulaobiao/eagle-zip-reader/issues) first. / 请先搜索已有 Issue。
+        - Try the latest release if you can. / 尽量在最新版本上复现。
+        - **Do not attach** your comic archive, personal file paths, private library screenshots, or other private data. Describe the archive structure instead; a minimal synthetic sample is ideal. / **请勿上传**漫画原文件、个人路径、含私人资源库内容的截图或其他隐私数据；请改为描述 ZIP 结构，最好提供最小化的合成样本。
+        - This form is for bugs, not security vulnerabilities. For security issues, follow the [security policy](https://github.com/oulaobiao/eagle-zip-reader/security/policy) and report privately. / 本表单用于反馈 Bug，不用于报告安全问题；安全问题请按安全政策私下报告。
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened? / 发生了什么？"
+      description: "Describe the actual result and what you expected instead. / 描述实际结果和预期结果。"
+      placeholder: "When I ..., the reader ... . I expected ... . / 当我……时，阅读器……；我预期……。"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: "Steps to reproduce / 复现步骤"
+      description: "List the exact steps. Include the page number and display mode if relevant. / 写出具体步骤；如相关，请注明页码与显示模式（适合整页 / 适合宽度）。"
+      value: |
+        1.
+        2.
+        3.
+      placeholder: "Select a ZIP in Eagle, press P, open ZIP 漫画阅读器, then ... / 在 Eagle 选中 ZIP，按 P，打开 ZIP 漫画阅读器，然后……"
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: "Plugin version / 插件版本"
+      description: "The release name or the version in manifest.json. / Release 名称或 manifest.json 中的版本。"
+      placeholder: "e.g. v0.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: eagle-version
+    attributes:
+      label: "Eagle version / Eagle 版本"
+      description: "For example, 4.0.0 Build 23. / 例如 4.0.0 Build 23。"
+      placeholder: "4.0.0 Build 23"
+    validations:
+      required: true
+
+  - type: input
+    id: operating-system
+    attributes:
+      label: "Operating system / 操作系统"
+      description: "Version and architecture only. Do not include your username or full file paths. / 只需版本与架构；请勿包含用户名或完整文件路径。"
+      placeholder: "Windows 11 x64"
+    validations:
+      required: true
+
+  - type: textarea
+    id: archive-details
+    attributes:
+      label: "Test ZIP details / 测试 ZIP 信息"
+      description: "Do not upload the ZIP. Describe its approximate size, page count, image formats, compression method, and any special structure (nested folders, ZIP64, non-ASCII names, and so on). Do not share copyrighted comics. / 请勿上传 ZIP；只描述大致大小、页数、图片格式、压缩方式和特殊结构（如嵌套目录、ZIP64、非 ASCII 文件名）。请勿分享受版权保护的漫画。"
+      placeholder: "e.g. 24 pages, JPG/PNG, deflate, nested folders, about 20 MB / 例如 24 页、JPG/PNG、deflate、嵌套目录、约 20 MB"
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots-logs
+    attributes:
+      label: "Screenshots or logs / 截图或日志"
+      description: "Optional. Redact usernames, personal paths, library names, and private content before posting. / 可选；发布前请移除用户名、个人路径、资源库名称和私人内容。"
+      placeholder: "Paste text logs or drag in redacted screenshots. / 可粘贴文字日志或拖入已脱敏的截图。"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "Checklist / 确认"
+      options:
+        - label: "I searched existing issues and did not find a duplicate. / 我已搜索已有 Issue，未找到重复项。"
+          required: true
+        - label: "I can reproduce this on the latest release. / 我能在最新版本上复现该问题。"
+          required: false
+        - label: "This is not a security vulnerability, and I have removed private information from what I share. / 这不是安全问题，且我已移除所提供内容中的隐私信息。"
+          required: true

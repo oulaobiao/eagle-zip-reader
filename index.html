@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>ZIP 漫画阅读器</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-theme="DARK">
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+            <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"></path>
+            <path d="M4 3v5h5"></path>
+            <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"></path>
+            <path d="M20 21v-5h-5"></path>
+        </symbol>
+        <symbol id="i-fit-page" viewBox="0 0 24 24">
+            <path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4"></path>
+            <rect x="7" y="8" width="10" height="8" rx="1"></rect>
+        </symbol>
+        <symbol id="i-fit-width" viewBox="0 0 24 24">
+            <path d="M4 5v14M20 5v14M7 12h10"></path>
+            <path d="m10 9-3 3 3 3M14 9l3 3-3 3"></path>
+        </symbol>
+        <symbol id="i-restart" viewBox="0 0 24 24">
+            <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"></path>
+            <path d="M4 3v5.5h5.5"></path>
+        </symbol>
+        <symbol id="i-fullscreen" viewBox="0 0 24 24">
+            <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"></path>
+        </symbol>
+        <symbol id="i-fullscreen-exit" viewBox="0 0 24 24">
+            <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"></path>
+        </symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24">
+            <path d="m14.5 6-6 6 6 6"></path>
+        </symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24">
+            <path d="m9.5 6 6 6-6 6"></path>
+        </symbol>
+        <symbol id="i-zip" viewBox="0 0 24 24">
+            <path d="M5 4h14v16H5z"></path>
+            <path d="M10 4v2h4V4M10 8v2h4V8M10 12v2h4v-2M10 16v2h4v-2"></path>
+        </symbol>
+        <symbol id="i-empty" viewBox="0 0 24 24">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect>
+            <circle cx="9" cy="9.5" r="1.5"></circle>
+            <path d="m5 17 4.5-4.5 3.2 3.2 2.3-2.3L19 17"></path>
+            <path d="m4 3 16 18"></path>
+        </symbol>
+        <symbol id="i-warning" viewBox="0 0 24 24">
+            <path d="M10.3 4.2 2.8 17.1A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.9L13.7 4.2a2 2 0 0 0-3.4 0Z"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 16.5h.01"></path>
+        </symbol>
+        <symbol id="i-select" viewBox="0 0 24 24">
+            <path d="M4 5h16v14H4z"></path>
+            <path d="m8 10 2.5 2.5L15 8"></path>
+            <path d="M8 16h8"></path>
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+            <rect x="4.5" y="10" width="15" height="10" rx="2"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            <path d="M12 14v2"></path>
+        </symbol>
+    </svg>
+
+    <header class="topbar">
+        <div class="brand" title="ZIP 漫画阅读器">
+            <img class="brand-logo" src="logo.png" alt="">
+            <div class="brand-copy">
+                <span class="brand-name">ZIP 漫画</span>
+                <span class="brand-sub">READER</span>
+            </div>
+        </div>
+
+        <div class="book-info">
+            <div id="bookName" class="book-name">正在准备阅读器…</div>
+            <div id="bookSub" class="book-sub">等待 Eagle 中选中的 ZIP</div>
+        </div>
+
+        <div class="toolbar" role="toolbar" aria-label="阅读设置">
+            <button id="reloadSelectionBtn" class="icon-btn" type="button" title="重新读取 Eagle 当前选中的 ZIP" aria-label="重新读取 Eagle 当前选中的 ZIP">
+                <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+            </button>
+            <div class="segmented" role="group" aria-label="显示比例">
+                <button id="fitContainBtn" class="segment" type="button" data-fit="contain" title="适合整页：完整显示整页；滚轮可翻页" aria-pressed="true">
+                    <svg class="icon" aria-hidden="true"><use href="#i-fit-page"></use></svg>
+                    <span>整页</span>
+                </button>
+                <button id="fitWidthBtn" class="segment" type="button" data-fit="width" title="适合宽度：按窗口宽度显示；滚到边界后继续滚动可翻页" aria-pressed="false">
+                    <svg class="icon" aria-hidden="true"><use href="#i-fit-width"></use></svg>
+                    <span>宽度</span>
+                </button>
+            </div>
+            <button id="restartBtn" class="tool-btn" type="button" title="清除这本漫画的阅读进度，从第 1 页开始">
+                <svg class="icon" aria-hidden="true"><use href="#i-restart"></use></svg>
+                <span>从头开始</span>
+            </button>
+            <button id="fullscreenBtn" class="tool-btn" type="button" title="全屏（F）" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use id="fullscreenIcon" href="#i-fullscreen"></use></svg>
+                <span id="fullscreenLabel">全屏</span>
+            </button>
+        </div>
+    </header>
+
+    <main id="reader" class="reader" tabindex="-1" hidden>
+        <section id="stage" class="stage" data-fit="contain" aria-label="漫画阅读区，支持滚轮翻页">
+            <div class="viewport">
+                <img id="pageImage" alt="" draggable="false">
+            </div>
+
+            <div id="pageLoading" class="overlay page-loading" hidden>
+                <div class="loading-pill">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span id="pageLoadingText">正在加载页面…</span>
+                </div>
+            </div>
+
+            <div id="pageError" class="overlay page-error" hidden>
+                <div class="error-mark" aria-hidden="true">
+                    <svg class="icon"><use href="#i-warning"></use></svg>
+                </div>
+                <h2>这一页无法显示</h2>
+                <p id="pageErrorText"></p>
+                <button id="retryPageBtn" class="primary-btn" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                    重试这一页
+                </button>
+            </div>
+        </section>
+
+        <footer class="reader-footer">
+            <div class="shortcut-hint" aria-hidden="true">
+                <kbd>←</kbd><kbd>→</kbd> / 滚轮 翻页 <span class="dot">·</span> <kbd>F</kbd> 全屏
+            </div>
+
+            <nav class="page-nav" aria-label="翻页">
+                <button id="prevBtn" class="nav-btn" type="button" title="上一页（← / PageUp）">
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+                    <span>上一页</span>
+                </button>
+                <form id="pageForm" class="page-jump" novalidate>
+                    <label class="sr-only" for="pageInput">当前页码</label>
+                    <input id="pageInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" spellcheck="false" aria-label="当前页码">
+                    <span class="page-total">/ <span id="totalPages">0</span></span>
+                    <button class="jump-btn" type="submit" title="输入页码后跳转">跳转</button>
+                </form>
+                <button id="nextBtn" class="nav-btn" type="button" title="下一页（→ / PageDown / 空格）">
+                    <span>下一页</span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+            </nav>
+
+            <div id="pageFileMeta" class="page-file-meta" title="当前页在 ZIP 内的路径"></div>
+        </footer>
+    </main>
+
+    <section id="stateView" class="state-view" aria-live="polite">
+        <div id="stateIcon" class="state-icon is-loading" aria-hidden="true">
+            <span class="spinner state-spinner"></span>
+            <svg class="icon state-glyph"><use id="stateIconUse" href="#i-zip"></use></svg>
+        </div>
+        <h1 id="stateTitle">正在准备阅读器…</h1>
+        <p id="stateMessage">正在等待 Eagle 的插件就绪。</p>
+        <button id="stateAction" class="primary-btn" type="button" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+            <span id="stateActionLabel">重新读取当前选中项</span>
+        </button>
+        <p id="stateHint" class="state-hint" hidden></p>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="js/zip-archive.js"></script>
+    <script src="js/wheel-turn-gate.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

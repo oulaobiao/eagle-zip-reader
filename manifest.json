@@ -1,0 +1,23 @@
+{
+    "id": "ee55106f-0f1e-4119-9b6b-9b2cfa2b6fb2",
+    "version": "0.2.0",
+    "platform": "all",
+    "arch": "all",
+    "name": "ZIP 漫画阅读器",
+    "logo": "/logo.png",
+    "keywords": ["zip", "漫画", "comic", "reader", "eagle"],
+    "devTools": false,
+    "main": {
+        "url": "index.html",
+        "width": 1120,
+        "height": 760,
+        "minWidth": 760,
+        "minHeight": 520,
+        "resizable": true,
+        "maximizable": true,
+        "minimizable": true,
+        "fullscreenable": true,
+        "backgroundColor": "#111318",
+        "multiple": false
+    }
+}

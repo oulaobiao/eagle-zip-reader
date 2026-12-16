@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Security vulnerability / 安全漏洞"
+    url: https://github.com/oulaobiao/eagle-zip-reader/security/advisories/new
+    about: "Report security issues privately. Do not disclose exploit details in a public issue. / 请私下报告安全问题，勿在公开 Issue 中披露利用细节。"
+  - name: "Eagle Plugin API documentation / Eagle 插件开发文档"
+    url: https://developer.eagle.cool/plugin-api/
+    about: "Official Eagle documentation for plugin development. / Eagle 官方插件开发文档。"
