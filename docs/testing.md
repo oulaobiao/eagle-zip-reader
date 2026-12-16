@@ -30,7 +30,7 @@ v0.5.0 的重点是新增**双页观看**与**首页单开（首页占双页）*
 
 CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/workflows/ci.yml`）。本地验证使用 Node.js 24.11.1。
 
-> CI 运行、Release 与资产校验记录见本文第 7 节（发布完成后填写）。
+> CI 运行、Release 与资产校验记录见本文第 7 节。
 
 ## 2. Chrome CDP 测试台（17 个场景，5,384 项断言）
 
@@ -162,4 +162,8 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 
 ## 7. 发布与 CI 记录
 
-（待推送 / 发布后填写。）
+- **功能提交：** `cfed91362a06ad8175e3a41cf6b9c8bb53bc9532` — `feat: add double-page viewing with first-page-standalone option and prepare v0.5.0`（`main` 已推送；提交中 manifest / package 版本为 `0.5.0`）。
+- **CI：** GitHub Actions 运行 [49933721820](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49933721820) 在 Node.js 20 / 22 / 24 三个任务全部成功；Node 24 任务从已提交的 `HEAD` 构建了 `eagle-zip-reader-v0.5.0.zip` 并上传为工作流 artifact `eagle-zip-reader-release-zip`（artifact 155,906 字节，id `17061693900`）。下载 artifact 并解包后：内部 zip 157,066 字节，解压出的 15 个文件与本地发布包逐字节一致；CI 生成的 zip 与本地 `npm run package` 生成的 zip 因 ZIP 元数据不同而二进制哈希不同（`638efdff…` vs `693cd10f…`），内容一致。
+- **Release 资产：** 本地从已提交的 `HEAD` 执行 `npm run package`，得到 [eagle-zip-reader-v0.5.0.zip](https://github.com/oulaobiao/eagle-zip-reader/releases/download/v0.5.0/eagle-zip-reader-v0.5.0.zip)（**157,066 字节**，SHA-256 `693cd10f21337eea1f94ea770f20d97b81a87d366cb39cfa4d0e80bfef07587b`），包含 15 个文件（新增 `js/spread-layout.js`）。上传到 [v0.5.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0)（release id `485612255`，非 draft / prerelease，发布时间 `2026-12-16T23:40:08Z`，即本地 2026-12-17 07:40）；资产 id `893015266`，GitHub 记录的 `digest` 为 `sha256:693cd10f…`。通过浏览器下载地址重新下载并核对：大小 157,066 字节、SHA-256 与本地完全一致。
+- **标签：** 附注标签 `v0.5.0`（tag 对象 `144a208f4b3f5d60fd1ed9fd022209be68872729`，message「v0.5.0 — 双页观看与首页单开」）解引用到 `cfed91362a06ad8175e3a41cf6b9c8bb53bc9532`；本地、远端与 Release 指向同一提交。发布后仅更新 `docs/testing.md` 的文档提交不改变运行期文件、标签或 Release 资产。
+- **本机 Eagle 同步：** `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local` 的 11 个运行期文件与本提交 SHA-256 全部一致，manifest 为 `0.5.0`；真实 29 页验证后的最终状态见第 3 节。
