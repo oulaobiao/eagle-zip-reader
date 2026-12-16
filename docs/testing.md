@@ -27,7 +27,7 @@
 
 CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/workflows/ci.yml`）。本地验证使用 Node.js 24.11.1。
 
-本轮功能提交的 GitHub Actions 运行结果在 CI 完成后记录；CI 配置与 v0.3.0 相同（`npm test`、`npm run lint:syntax`、Node 24 上执行 `npm run package` 并上传 artifact）。
+功能主提交 `752489d` 的 GitHub Actions 运行（[run 49923293905](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49923293905)，2026-12-17）**全部通过**：Node.js 20、22、24 三个任务都完成了 38 项测试与语法检查；Node.js 24 任务还从已提交的 `HEAD` 构建了 `eagle-zip-reader-v0.4.0.zip` 并上传为工作流 artifact。CI 配置与 v0.3.0 相同（`npm test`、`npm run lint:syntax`、Node 24 上执行 `npm run package` 并上传 artifact）。
 
 ## 2. Chrome CDP 测试台（11 个场景，379 项断言）
 
