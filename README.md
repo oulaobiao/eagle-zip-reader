@@ -6,6 +6,7 @@
 [![许可证: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Eagle 4.0+](https://img.shields.io/badge/Eagle-4.0%2B-4a90d9.svg)](#安装)
 [![Windows 实测](https://img.shields.io/badge/tested%20on-Windows%20%C2%B7%20Eagle%204.0.0%20Build%2023-0078d4.svg)](#安装)
+[![CI](https://github.com/oulaobiao/eagle-zip-reader/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/oulaobiao/eagle-zip-reader/actions/workflows/ci.yml)
 
 在 Eagle 中选中一个 `.zip` 漫画，从插件面板打开独立阅读窗口，直接按页阅读——无需手动解压，也不会把图片逐张导入 Eagle。一切都在本机完成：只读、离线、不发起网络请求。
 
