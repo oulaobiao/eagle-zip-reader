@@ -268,6 +268,8 @@ This round added two kinds of supplementary checks on Windows / Eagle 4.0.0 Buil
 | [`scripts/package-release.mjs`](scripts/package-release.mjs) | Build the release ZIP from the committed HEAD |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Development setup, tests, code style, and contribution guidelines |
+| [`AGENTS.md`](AGENTS.md) | Entry point for AI coding agents: reading order, architecture map, behavioral constraints, and verification rules (Chinese) |
+| [`AGENTS.en.md`](AGENTS.en.md) | English entry point for AI coding agents (kept in sync with the Chinese version) |
 | [`SECURITY.md`](SECURITY.md) | Security policy and threat model |
 | [`.github/`](.github/) | CI workflow (`.github/workflows/ci.yml`), issue forms, and pull request template |
 | [`README.md`](README.md) | Chinese documentation |

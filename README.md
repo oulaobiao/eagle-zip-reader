@@ -267,6 +267,8 @@ npm run package       # 先提交，再从 HEAD 生成 dist/eagle-zip-reader-v<�
 | [`scripts/package-release.mjs`](scripts/package-release.mjs) | 从已提交的 HEAD 构建 Release ZIP |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本变更记录 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 开发、测试、代码风格与贡献指南 |
+| [`AGENTS.md`](AGENTS.md) | 给 AI 编码助手的入口：阅读顺序、架构地图、行为约束与验证口径（中文） |
+| [`AGENTS.en.md`](AGENTS.en.md) | 给 AI 编码助手的英文入口（与中文版同步维护） |
 | [`SECURITY.md`](SECURITY.md) | 安全策略与威胁模型 |
 | [`.github/`](.github/) | CI 工作流、Issue 表单与 PR 模板 |
 | [`README.en.md`](README.en.md) | English documentation |
