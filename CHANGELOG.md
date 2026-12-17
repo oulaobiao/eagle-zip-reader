@@ -4,6 +4,21 @@ All notable changes to Eagle ZIP Comic Reader are documented here. The format fo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — variant/inspector-sidebar (2026-12-17)
+
+An independently maintained variant based on v0.5.0. It does not bump the version or create a release.
+
+### Added
+
+- **Right-side inspector entry (Plan B):** selecting a single ZIP now shows an **打开阅读器** button in Eagle's right-side inspector. It asks Eagle's plugin manager to open the existing standalone window plugin, or reuse that window and re-read the current selection when it is already open.
+- `manifest.json` now declares `preview.zip.inspector` alongside the existing `main` window entry. The new `inspector.html`, `css/inspector.css`, and `js/inspector-entry.js` add the compact, theme-aware entry UI and a testable `requestOpen` helper.
+- **Five new tests** (`tests/inspector-entry.test.js`) cover the internal open request's success / missing-IPC / missing-ID / throwing branches and the manifest / CSP / script wiring. The Node suite is now **56 tests**; syntax lint covers eight front-end scripts.
+- `docs/inspector-sidebar.md` records the implementation, installation, verification and risk notes. README (both languages), AGENTS, CONTRIBUTING and `docs/testing.md` were updated for this variant.
+
+### Important limitation
+
+- The button calls Eagle's **undocumented internal IPC channel** `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`. It worked in Eagle 4.0.0 Build 23 on Windows, but is not part of the public Plugin API and may break after an Eagle update. `window.open('index.html')` was tried and returned `null`. Keep using the plugin panel (`P`) or a configured plugin shortcut as the stable fallback. This variant is not a public stable release; it does not bump the manifest / package version, tag, or publish a release.
+
 ## [0.5.0] - 2026-12-17
 
 Adds a **Double page** reading mode with a **First page single** (first page occupies a double-page spread) option, while keeping Fit page, Continuous scrolling, and Ctrl/Cmd + wheel zoom from 0.4.0.

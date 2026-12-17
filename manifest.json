@@ -19,5 +19,14 @@
         "fullscreenable": true,
         "backgroundColor": "#111318",
         "multiple": false
+    },
+    "preview": {
+        "zip": {
+            "inspector": {
+                "path": "inspector.html",
+                "height": 104,
+                "multiSelect": false
+            }
+        }
     }
 }

@@ -33,12 +33,12 @@ npm test
 `npm test` maps to:
 
 ```powershell
-node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js
+node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js tests/inspector-entry.test.js
 ```
 
 No `npm install` is needed: tests use only Node.js built-ins, and the plugin has no third-party runtime packages.
 
-To check the seven front-end scripts for syntax errors as well:
+To check the eight front-end scripts for syntax errors as well:
 
 ```powershell
 npm run lint:syntax
@@ -66,7 +66,7 @@ npm run lint:syntax
 
 Continuous integration (`.github/workflows/ci.yml`) runs both commands on Node.js 20, 22, and 24. It also builds the release ZIP on Node.js 24.
 
-The suite covers six areas — **51 tests** in total:
+The suite covers seven areas — **56 tests** in total:
 
 - **ZIP core** (`tests/zip-archive.test.js`, 5 tests): natural ordering, nested paths and metadata filtering, store/deflate, data descriptors, UTF-8 and GBK names, ZIP64, invalid archives, encrypted entries, and CRC failures.
 - **Wheel-turn gate** (`tests/wheel-turn-gate.test.js`, 12 tests): pixel/line/page delta normalization, one notch per page or group, trackpad gesture limits and momentum suppression, cooldowns, direction changes, native-scroll bypass, and reset behavior.
@@ -74,6 +74,7 @@ The suite covers six areas — **51 tests** in total:
 - **Image dimensions** (`tests/image-size.test.js`, 5 tests): PNG, baseline / progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated, malformed, wrong-format, and oversized headers; real demo pages as a cross-check.
 - **Continuous scrolling** (`tests/continuous-scroll.test.js`, 8 tests): page-boundary ownership, active-page tolerance, visible range, preload order and retention for rest / fast / upward scrolling, clamping at the ends, and invalid input.
 - **Spread pairing and layout** (`tests/spread-layout.test.js`, 13 tests): 1–40 pages with First page single on / off, every page belonging to exactly one group, normalising a jump to the second page of a group, reversible fixed-anchor round trips, odd / even totals and single- / double-page boundaries, strict boolean options, fit calculations for two-page and single-page groups, different aspect ratios, the 6px gutter, zoom, and invalid geometry inputs.
+- **Inspector entry** (`tests/inspector-entry.test.js`, 5 tests): missing Electron IPC bridge, missing parent / plugin ID and a throwing sender in the internal open request; the manifest keeping the window entry together with the ZIP inspector wiring; CSP, script and stylesheet wiring.
 
 For changes that affect the UI or Eagle integration, also do a manual pass in Eagle and list what you tested, your Eagle version, and your OS in the pull request. Useful cases include:
 
@@ -90,6 +91,7 @@ For changes that affect the UI or Eagle integration, also do a manual pass in Ea
 - zoom in all modes: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset; Fit page and Double page wheel scrolling before boundary turns while zoomed; Continuous zoom anchoring, centring at 50%, horizontal panning above 100%, and keeping page, zoom, and reading position across resize / fullscreen; toolbar stays at its own size (native page zoom blocked);
 - error states: nothing selected, several items selected, a non-ZIP item, a damaged or encrypted ZIP, a ZIP with no supported images, and whole-group failure;
 - responsive toolbar and footer at 760×520 and other window sizes, with no overlap or overflow.
+- Plan B variant: with one ZIP selected, the right inspector entry is visible, opens the existing window plugin, reuses the same window when it is already open, and reports fallback guidance if the internal bridge is unavailable.
 
 If you cannot test on Windows or with Eagle, say so in the pull request; do not claim a platform is verified when it is not.
 
@@ -110,7 +112,7 @@ These are product requirements, not just preferences. A pull request that change
 - **Local and offline:** the plugin must not make network requests, send telemetry, load remote resources, or add analytics or update checks.
 - **Read-only:** never modify, rename, delete, or repack the source ZIP, and never modify Eagle items (names, tags, notes, thumbnails, or files).
 - **No extraction to disk:** do not write images or other archive contents to disk or temporary directories, and never use archive-provided names as filesystem paths.
-- **Untrusted archive content:** treat every ZIP as untrusted input. Only recognized image entries may be decoded; never inject archive names or content as HTML or scripts. Keep the Content-Security-Policy in `index.html` restrictive.
+- **Untrusted archive content:** treat every ZIP as untrusted input. Only recognized image entries may be decoded; never inject archive names or content as HTML or scripts. Keep the Content-Security-Policy in `index.html` and `inspector.html` restrictive.
 - **Bounded reads:** keep the existing safety limits — at most 50,000 entries, a 64 MiB central directory, and 128 MiB per page both compressed and uncompressed — and validate offsets, sizes, methods, and CRC before use. Only store (0) and deflate (8) are supported; encrypted and multi-disk archives are rejected.
 - **Bounded memory:** keep per-mode retention bounded — Fit page keeps the current page and its neighbors; Double page keeps the current group plus one group on each side (at most 6 pages); Continuous keeps only its viewport window (about visible pages + 7 ahead + 3 behind, with at most 4 loads in flight) — and release decoded images and Blob URLs for pages that leave the window.
 - **Local state only:** the only file the plugin writes is its progress file under Eagle's user-data directory (`eagle-zip-reader/progress.json`). It records local item identifiers plus page and progress metadata — never archive content or page images. Do not add other persistence without agreement.

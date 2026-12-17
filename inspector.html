@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>打开 ZIP 漫画阅读器</title>
+    <link rel="stylesheet" href="css/inspector.css">
+</head>
+<body data-theme="DARK">
+    <section class="reader-entry" aria-label="ZIP 漫画阅读器快捷入口">
+        <p id="entryStatus" class="entry-status" role="status" aria-live="polite">正在准备入口…</p>
+        <button id="openReaderBtn" class="open-reader-btn" type="button" title="在独立窗口中打开 ZIP 漫画阅读器" aria-describedby="entryHint" disabled>打开阅读器</button>
+        <p id="entryHint" class="entry-hint">独立窗口 · 整页 / 双页 / 连续</p>
+    </section>
+    <script src="js/inspector-entry.js"></script>
+</body>
+</html>

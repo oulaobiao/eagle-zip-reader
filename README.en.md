@@ -12,6 +12,8 @@ Select a `.zip` comic in Eagle and open a standalone reading window from the plu
 
 Current release: **v0.5.0** (2026-12-17), licensed under [MIT](LICENSE). Built on the [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) and verified with **Eagle 4.0.0 Build 23 on Windows**. macOS and other Eagle versions have not been verified yet. In Eagle's plugin panel the plugin is listed as **ZIP 漫画阅读器** (ZIP Comic Reader).
 
+> **Variant branch `variant/inspector-sidebar` (Plan B):** this branch adds an **Open reader** button to Eagle's right-side inspector on top of v0.5.0 from `main`. It calls an internal Eagle 4.0.0 Build 23 IPC channel (`ipcRenderer.sendTo(..., 'open-plugin', ...)`), **not a public Plugin API**, so it may stop working after an Eagle upgrade. It is an independently maintained variant with no separate release. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for the implementation, risks, installation and verification record.
+
 ![Eagle ZIP Comic Reader in Fit page mode, reading the original demo comic "The Quiet Lighthouse"](docs/screenshots/fit-page.png)
 
 ## What's new in v0.5.0
@@ -34,6 +36,7 @@ See [Display modes](#display-modes), [Zoom](#zoom), and [Wheel scrolling and pag
 ## Features
 
 - Opens the single `.zip` item currently selected in Eagle in a standalone reader window.
+- **Right-side inspector entry (new in this Plan B variant):** with a single ZIP selected, the inspector on the right shows an **Open reader** button. It opens the existing standalone reader window; if that window is already open it reuses it and re-reads the current selection. This entry depends on an internal Eagle IPC channel, not a public API; see [the variant notes](docs/inspector-sidebar.md) (Chinese).
 - Recursively finds JPG, JPEG, PNG, and WebP images in nested folders, sorts them naturally by relative path, and ignores `__MACOSX/`, `._*`, directories, and non-image files. UTF-8 and legacy GBK filenames are handled.
 - Three reading modes: **Fit page** (default: one page at a time, wheel page turning), **Double page** (two pages side by side, turning by group), and **Continuous** (stacked seamlessly at window width, native scrolling).
 - **Double-page viewing and First page single** (new in v0.5.0): Double page shows two pages at once, fully fitted at 100%; **First page single** gives page 1 a whole spread by itself, with pages paired from page 2. Group turning, page ranges, progress and error retry are all handled by group.
@@ -48,18 +51,20 @@ See [Display modes](#display-modes), [Zoom](#zoom), and [Wheel scrolling and pag
 
 ## Installation
 
+**This variant branch has no separate Release package.** Install it from this branch's source; the v0.5.0 Release ZIP on `main` does not include the inspector entry. Re-check the entry after upgrading Eagle (see [the variant notes](docs/inspector-sidebar.md), Chinese).
+
 **Requirements:** Eagle 4.0 or newer (the plugin system was introduced in [Eagle 4.0](https://en.eagle.cool/support/article/how-to-use-the-eagle-40-plugin-system)) and a `.zip` comic imported into an Eagle library. The reader is verified with Eagle 4.0.0 Build 23 on Windows; other Eagle versions and platforms are untested.
 
-1. Download [`eagle-zip-reader-v0.5.0.zip`](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0) from GitHub Releases (or browse [all releases](https://github.com/oulaobiao/eagle-zip-reader/releases)).
-2. Extract the archive. You should get an `eagle-zip-reader` folder with `manifest.json` directly inside it.
+1. Get this branch's source, for example `git clone --branch variant/inspector-sidebar https://github.com/oulaobiao/eagle-zip-reader.git eagle-zip-reader`, or download the branch source archive from GitHub.
+2. The source should contain `manifest.json`, `index.html`, `inspector.html`, `logo.png`, `css/`, and `js/` directly inside it; `eagle-zip-reader` below means the plugin folder containing those files.
 3. Fully quit Eagle, including its tray / menu-bar icon.
 4. Move the `eagle-zip-reader` folder into Eagle's Plugins directory:
    - **Windows:** `%APPDATA%\Eagle\Plugins\` — equivalently `C:\Users\<Username>\AppData\Roaming\Eagle\Plugins\`. The final layout is `%APPDATA%\Eagle\Plugins\eagle-zip-reader\manifest.json`.
    - **macOS:** `~/Library/Application Support/Eagle/Plugins/` — the final layout is `~/Library/Application Support/Eagle/Plugins/eagle-zip-reader/manifest.json`. This path is taken from Eagle's official documentation; the reader has not been tested on macOS.
 5. Start Eagle.
-6. In Eagle, select a `.zip` comic item, press `P`, and click **ZIP 漫画阅读器** (ZIP Comic Reader). The reader opens on the page you last read, or on page 1 the first time.
+6. In Eagle, select a `.zip` comic item: either press `P` and click **ZIP 漫画阅读器** (ZIP Comic Reader), or click **Open reader** in the right-side inspector. The reader opens on the page you last read, or on page 1 the first time.
 
-The Plugins directory locations come from Eagle's official support article [Where Are Eagle Plugins Installed on My Computer?](https://en.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer) (checked 2026-12-16). Eagle's [How to install plugins?](https://en.eagle.cool/support/article/how-to-install-plugins) documents installation through the built-in Plugin Center. This project is installed manually from the GitHub Release ZIP and is not distributed through Eagle's Plugin Center.
+The Plugins directory locations come from Eagle's official support article [Where Are Eagle Plugins Installed on My Computer?](https://en.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer) (checked 2026-12-16). Eagle's [How to install plugins?](https://en.eagle.cool/support/article/how-to-install-plugins) documents installation through the built-in Plugin Center. `main` is installed manually from the GitHub Release ZIP; this variant branch is installed manually from source and is not distributed through Eagle's Plugin Center.
 
 **Updating:** fully quit Eagle, replace the old `eagle-zip-reader` folder in the Plugins directory with the new release's folder, and start Eagle again.
 
@@ -70,6 +75,12 @@ The Plugins directory locations come from Eagle's official support article [Wher
 After opening the reader, use the toolbar to switch between **Fit page** / **Double page** / **Continuous**, toggle **First page single** (shown in Double page) to choose whether the first page occupies the whole spread on its own, reset the comic with **Start over**, or enter or leave fullscreen; enter a page number in the footer to jump. Changing the selected item in Eagle does not switch the open comic automatically: click the refresh button at the top-left of the reader, or close the reader window and open the plugin again.
 
 When the plugin is reopened it starts in **Fit page**, 100%, with First page single off. After you choose **Double page** or **Continuous**, later reading, refreshing the current book, or switching books within the same window session keeps that reading mode (and the Double page First page single state) until you switch back to Fit page or reopen the plugin. Zoom resets according to the [Zoom](#zoom) rules.
+
+### Right-side inspector entry (Plan B variant)
+
+With exactly one `.zip` item selected in Eagle, the right-side inspector gains a **ZIP 漫画阅读器** section. Click the blue **打开阅读器** (Open reader) button to ask Eagle's plugin manager to open the same standalone reader window plugin. If the window is already open, the existing window is reused and brought back, and the currently selected ZIP is read again; no second reader window is created.
+
+If the button is unavailable or says the entry is unsupported, keep using the plugin panel with `P`, or a plugin shortcut you have configured. This entry calls an internal Eagle IPC channel, not a public API, and may break after an Eagle upgrade. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for details.
 
 ### Display modes
 
@@ -178,7 +189,7 @@ To try the reader without using your own archive, import the bundled original de
 ## Known limitations
 
 - **Platforms:** verified only with Eagle 4.0.0 Build 23 on Windows. `manifest.json` declares platform `all`, but macOS and other Eagle versions have not been tested. On macOS, the Plugins directory path comes from Eagle's documentation, not from testing this plugin.
-- **Entry point:** only a single `.zip` item selected in Eagle can be opened. There is no standalone file picker or drag-and-drop entry for ZIPs that are not in Eagle, and double-clicking a ZIP in Eagle does not open it directly in the reader. With zero or multiple items selected, or a non-ZIP selection, the reader explains what to select.
+- **Entry point:** only a single `.zip` item selected in Eagle can be opened. There is no standalone file picker or drag-and-drop entry for ZIPs that are not in Eagle, and double-clicking a ZIP in Eagle does not open it directly in the reader. With zero or multiple items selected, or a non-ZIP selection, the reader explains what to select. This variant also adds a right-side inspector button that depends on an internal Eagle IPC channel (see [the variant notes](docs/inspector-sidebar.md)); it is only a shortcut to the same window plugin, not a new reader.
 - **Archive formats:** `.zip` only (the extension check is case-insensitive). `.cbz`, RAR, CBR, 7Z, PDF, and EPUB are not supported. Encrypted and multi-disk ZIPs are rejected; store (0) and deflate (8) are the only supported compression methods.
 - **Image formats:** JPG, JPEG, PNG, and WebP only. GIF, AVIF, HEIC, and other formats are not treated as pages; non-image files are ignored.
 - **Reading modes:** Fit page, Double page, and single-column Continuous scrolling only. There is no right-to-left reading, drag-to-pan, double-click reset, rotation, or bookmarks. Double page fixes the earlier page on the left; it does not auto-detect wide artwork spanning two pages or additional single pages (for example a title page after the cover). **First page single** applies only to page 1 and only lets the first page occupy a spread on its own, without stretching the cover; pages are paired in order, two at a time, with no manual reordering. In Continuous mode all pages have the same width and sit flush against each other; per-page widths, gaps, or masonry layouts are not supported. There is no custom wheel easing; speed and momentum come from the system / Chromium.
@@ -202,7 +213,7 @@ Requires Node.js 20 or newer (verified locally with Node.js 24.11.1; CI covers N
 npm test
 ```
 
-This runs `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js`: **51 tests** in total — 5 for the ZIP core, 12 for the wheel-turn decision gate, 8 for zoom calculations, 5 for image-header dimension parsing, 8 for continuous-scroll geometry and preload planning, and 13 for double-page pairing, First page single, and layout calculations.
+This runs `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js tests/inspector-entry.test.js`: **56 tests** in total — the original 51 (5 ZIP core, 12 wheel-turn decision gate, 8 zoom calculations, 5 image-header dimension parsing, 8 continuous-scroll geometry and preload planning, 13 double-page pairing / First page single / layout) plus 5 inspector-entry tests for this variant.
 
 - **ZIP core** (`tests/zip-archive.test.js`): natural ordering; nested folders and system metadata filtering; store / deflate; data descriptors; UTF-8 and GBK filenames; ZIP64; invalid ZIP; encrypted entries; CRC corruption.
 - **Wheel gate** (`tests/wheel-turn-gate.test.js`): pixel / line / page delta normalization; one notch per page in Fit page mode; trackpad gesture one page per gesture and momentum suppression; cooldown; direction reversal; native-scroll bypass; state reset.
@@ -210,11 +221,12 @@ This runs `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js t
 - **Image dimensions** (`tests/image-size.test.js`): PNG, baseline and progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated files, bad start codes, wrong formats, and oversized dimensions; cross-checked against the real PNG / JPEG / WebP pages in the committed demo ZIP.
 - **Continuous scrolling** (`tests/continuous-scroll.test.js`): page-boundary ownership and 0.5px tolerance; visible range; preload order and retention for rest / fast / upward scrolling; first and last pages and tiny books; invalid input.
 - **Spread pairing and layout** (`tests/spread-layout.test.js`): 1–40 pages with First page single on / off; every page belongs to exactly one group; jumping to the second page of a group normalises correctly; fixed-anchor round trips are reversible; odd / even totals and single- and double-page boundaries; strict boolean options; invalid input; fit calculations for two-page and single-page groups, different aspect ratios, the 6px gutter, zoom, and invalid geometry inputs.
+- **Inspector entry** (`tests/inspector-entry.test.js`, 5 tests): missing IPC bridge, missing parent / plugin ID, a throwing sender in the internal open request; the manifest keeping the window entry together with the ZIP inspector wiring; CSP, script and stylesheet wiring.
 
 ### Development and packaging
 
 ```powershell
-npm run lint:syntax   # syntax-check the seven front-end scripts
+npm run lint:syntax   # syntax-check the eight front-end scripts
 npm run package       # commit first; builds dist/eagle-zip-reader-v<version>.zip from HEAD
 ```
 
@@ -247,8 +259,11 @@ This round added two kinds of supplementary checks on Windows / Eagle 4.0.0 Buil
 | --- | --- |
 | [`manifest.json`](manifest.json) | Eagle window plugin manifest |
 | [`index.html`](index.html) | Reader window markup, icons, and Content-Security-Policy |
+| [`inspector.html`](inspector.html) | New in this variant: right-side inspector entry and messages (Content-Security-Policy) |
 | [`css/app.css`](css/app.css) | Dark / light interface, double-page spread, continuous strip, and in-page placeholder styles |
+| [`css/inspector.css`](css/inspector.css) | New in this variant: inspector-entry styles |
 | [`js/app.js`](js/app.js) | Window interaction, Fit page / Double page / Continuous reading, preloading, zoom, fullscreen, progress saving |
+| [`js/inspector-entry.js`](js/inspector-entry.js) | New in this variant: inspector button, open request, and failure messages |
 | [`js/spread-layout.js`](js/spread-layout.js) | Double-page pairing, First page single, group membership, and double-page size calculation (pure logic) |
 | [`js/continuous-scroll.js`](js/continuous-scroll.js) | Continuous-scroll geometry, current page, visible range, and preload window (pure logic) |
 | [`js/image-size.js`](js/image-size.js) | Read width / height from PNG / JPEG / WebP file headers (pure logic) |
@@ -261,8 +276,10 @@ This round added two kinds of supplementary checks on Windows / Eagle 4.0.0 Buil
 | [`tests/image-size.test.js`](tests/image-size.test.js) | Image-header dimension parsing tests |
 | [`tests/spread-layout.test.js`](tests/spread-layout.test.js) | Double-page pairing, First page single, and layout calculation tests |
 | [`tests/continuous-scroll.test.js`](tests/continuous-scroll.test.js) | Continuous-scroll geometry and preload-plan tests |
+| [`tests/inspector-entry.test.js`](tests/inspector-entry.test.js) | Inspector open-request and manifest wiring tests |
 | [`docs/basic-functions.md`](docs/basic-functions.md) | Product requirements and acceptance baseline (Chinese) |
 | [`docs/testing.md`](docs/testing.md) | Test environment, cases, and uncovered items (Chinese) |
+| [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md) | Plan B variant: inspector-entry implementation, risks, installation, and verification record (Chinese) |
 | [`docs/screenshots/`](docs/screenshots/) | Interface screenshots using the original demo comic |
 | [`samples/`](samples/README.md) | Original demo comic, generator script, and notes |
 | [`scripts/package-release.mjs`](scripts/package-release.mjs) | Build the release ZIP from the committed HEAD |

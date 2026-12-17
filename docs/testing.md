@@ -13,6 +13,8 @@
 
 v0.5.0 的重点是新增**双页观看**与**首页单开（首页占双页）**，同时回归整页、连续与缩放。上一版（v0.4.0）的完整测试记录保留在 [v0.4.0 标签的 docs/testing.md](https://github.com/oulaobiao/eagle-zip-reader/blob/v0.4.0/docs/testing.md)。
 
+本变种分支 `variant/inspector-sidebar` 新增的右侧检查器入口验证见第 8 节；第 1–7 节保留 `main` v0.5.0 的原始记录与测试数量，不改写历史结果。
+
 ## 1. 自动化测试
 
 命令：`npm test`
@@ -167,3 +169,21 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 - **Release 资产：** 本地从已提交的 `HEAD` 执行 `npm run package`，得到 [eagle-zip-reader-v0.5.0.zip](https://github.com/oulaobiao/eagle-zip-reader/releases/download/v0.5.0/eagle-zip-reader-v0.5.0.zip)（**157,066 字节**，SHA-256 `693cd10f21337eea1f94ea770f20d97b81a87d366cb39cfa4d0e80bfef07587b`），包含 15 个文件（新增 `js/spread-layout.js`）。上传到 [v0.5.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0)（release id `485612255`，非 draft / prerelease，发布时间 `2026-12-16T23:40:08Z`，即本地 2026-12-17 07:40）；资产 id `893015266`，GitHub 记录的 `digest` 为 `sha256:693cd10f…`。通过浏览器下载地址重新下载并核对：大小 157,066 字节、SHA-256 与本地完全一致。
 - **标签：** 附注标签 `v0.5.0`（tag 对象 `144a208f4b3f5d60fd1ed9fd022209be68872729`，message「v0.5.0 — 双页观看与首页单开」）解引用到 `cfed91362a06ad8175e3a41cf6b9c8bb53bc9532`；本地、远端与 Release 指向同一提交。发布后仅更新 `docs/testing.md` 的文档提交不改变运行期文件、标签或 Release 资产。
 - **本机 Eagle 同步：** `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local` 的 11 个运行期文件与本提交 SHA-256 全部一致，manifest 为 `0.5.0`；真实 29 页验证后的最终状态见第 3 节。
+
+## 8. 变种分支：右侧检查器入口（B 方案，2026-12-17）
+
+环境：Windows 11；Eagle 4.0.0 Build 23（Electron 22.3.7）；Node.js 24.11.1。实现、内部 IPC 说明与风险见 [docs/inspector-sidebar.md](inspector-sidebar.md)。
+
+验证方式：把 `variant/inspector-sidebar` 的运行期文件（manifest、index、inspector、logo、css、js）同步到本机 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重新启动 Eagle；在本机真实资源库中选中一本 29 页的 ZIP 漫画，使用 CUA 窗口级点击按钮、读取无障碍树与窗口列表。没有把该真实漫画的标题或内容写入仓库。
+
+| 编号 | 操作 | 实际结果 |
+| --- | --- | --- |
+| V-01 | 选中单个 ZIP 后查看右侧检查器 | 出现「ZIP 漫画阅读器」区域、「在独立窗口中阅读当前 ZIP。」提示、可用按钮「打开阅读器」以及「独立窗口 · 整页 / 双页 / 连续」说明 |
+| V-02 | 点击「打开阅读器」 | 窗口列表新增标题为「ZIP 漫画阅读器」的窗口（不是弹窗 / 浏览器窗口）；无障碍树显示「ZIP 漫画 · 共 29 页」、当前保存页、上一页 / 下一页与 100% 缩放控件，说明读取、进度与原有窗口 API 均正常 |
+| V-03 | 保持阅读窗口打开，再点击同一右侧按钮 | 窗口列表仍只有一个「ZIP 漫画阅读器」窗口，窗口 ID 不变（复用原窗口）；当前选中项被重新读取 |
+| V-04 | 在由按钮打开的阅读窗口按 `F`，再按 `F` | 窗口尺寸 2560×1392 → 2560×1440 → 2560×1392；全屏往返正常 |
+| V-05 | 对照探针：检查器页面调用 `window.open('index.html', '_blank')` | 返回 `null`，没有出现新窗口；未采用该路线 |
+
+自动化结果：`npm test` 的 **56 项全部通过**（原有 51 项加 5 项 `tests/inspector-entry.test.js`）；`npm run lint:syntax` 通过（8 个前端脚本）。新增的 5 项是纯 Node 测试：内部打开请求的参数 / 缺失 IPC / 缺失 ID / 发送异常，以及 manifest 同时保留窗口入口与 ZIP 检查器入口、文件与 CSP 接线。它们**不覆盖** Eagle 的真实 webview、内部 IPC 或 DOM 行为。
+
+本轮没有重跑仓库外的 Chrome CDP 测试台，也没有重做全部阅读器交互回归；本变种未改动 `index.html`、`css/app.css`、`js/app.js` 与六个阅读纯模块，第 1–7 节仍是 `main` v0.5.0 的验证基线。只在当前 Windows / Eagle 4.0.0 Build 23 上验证；macOS、其他 Eagle 版本没有测。B 方案依赖未公开的内部通道，升级 Eagle 后需要按 V-01、V-02 重新确认。
