@@ -73,7 +73,7 @@
 
 [`scripts/package-release.mjs`](../scripts/package-release.mjs) 的文件清单已加入 `inspector.html`；`css/` 与 `js/` 目录原本就会整体打包，因此 `css/inspector.css` 与 `js/inspector-entry.js` 也会进入构建包。当前主线打包不会再漏掉检查器入口。
 
-**未改动：** `index.html`、`css/app.css`、`js/app.js` 以及六个阅读纯逻辑模块。进度仍只写 Eagle 用户数据目录下的 `eagle-zip-reader/progress.json`，没有新增持久化、网络请求或文件系统改动。检查器页面只通过内部 IPC 请求打开已有窗口。
+**入口实现本身未改阅读器：** 合入检查器入口时没有改动 `index.html`、`css/app.css`、`js/app.js` 及当时的六个阅读纯逻辑模块；后续 `v0.7.0` 的整本缓存、滚动与画质更新另见 [README](../README.md) 与 [CHANGELOG](../CHANGELOG.md)。检查器入口仍不新增持久化、网络请求或文件系统改动；进度仍只写 Eagle 用户数据目录下的 `eagle-zip-reader/progress.json`，检查器页面只通过内部 IPC 请求打开已有窗口。
 
 ## 安装
 
