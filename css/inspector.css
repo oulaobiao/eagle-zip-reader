@@ -1,0 +1,116 @@
+:root {
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+body {
+    color: #d5d9e1;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+body[data-theme="LIGHT"],
+body[data-theme="LIGHTGRAY"] {
+    color-scheme: light;
+    color: #283242;
+}
+
+.reader-entry {
+    padding: 2px 0 1px;
+}
+
+.entry-status {
+    min-height: 31px;
+    margin: 0 0 7px;
+    color: #9aa3b2;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.entry-status.is-error {
+    color: #ff9c9c;
+}
+
+body[data-theme="LIGHT"] .entry-status,
+body[data-theme="LIGHTGRAY"] .entry-status {
+    color: #627086;
+}
+
+body[data-theme="LIGHT"] .entry-status.is-error,
+body[data-theme="LIGHTGRAY"] .entry-status.is-error {
+    color: #b83232;
+}
+
+.open-reader-btn {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: #4f8df7;
+    color: #ffffff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.open-reader-btn:hover:not(:disabled) {
+    background: #6ba0ff;
+}
+
+.open-reader-btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.open-reader-btn:disabled {
+    opacity: 0.42;
+    cursor: default;
+}
+
+.open-reader-btn:focus-visible {
+    outline: 2px solid #c6dcff;
+    outline-offset: 2px;
+}
+
+.entry-hint {
+    margin: 6px 0 0;
+    color: #7f899a;
+    font-size: 10.5px;
+    line-height: 1.45;
+}
+
+body[data-theme="LIGHT"] .entry-hint,
+body[data-theme="LIGHTGRAY"] .entry-hint {
+    color: #7e8c9e;
+}
+
+body[data-theme="LIGHT"] .open-reader-btn,
+body[data-theme="LIGHTGRAY"] .open-reader-btn {
+    background: #2563eb;
+}
+
+body[data-theme="LIGHT"] .open-reader-btn:hover:not(:disabled),
+body[data-theme="LIGHTGRAY"] .open-reader-btn:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+body[data-theme="LIGHT"] .open-reader-btn:focus-visible,
+body[data-theme="LIGHTGRAY"] .open-reader-btn:focus-visible {
+    outline-color: #1d4ed8;
+}

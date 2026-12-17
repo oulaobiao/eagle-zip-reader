@@ -12,6 +12,8 @@
 
 当前版本：**v0.5.0**（2026-12-17），采用 [MIT 许可证](LICENSE)。项目基于 [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) 构建，已在 **Eagle 4.0.0 Build 23（Windows）** 实际验证；macOS 与其他 Eagle 版本尚未验证。插件在 Eagle 插件面板中显示为 **ZIP 漫画阅读器**。
 
+> **变种分支 `variant/inspector-sidebar`（B 方案）：** 本分支在 main 的 v0.5.0 基础上增加右侧检查器的「打开阅读器」按钮。它调用 Eagle 4.0.0 Build 23 的内部 IPC（`ipcRenderer.sendTo(..., 'open-plugin', ...)`），**不是公开 Plugin API，可能随 Eagle 升级失效**；仅作为独立维护的变种，不单独发版。实现、风险、安装与验证记录见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
+
 ![ZIP 漫画阅读器：整页模式阅读原创演示漫画《安静灯塔》](docs/screenshots/fit-page.png)
 
 ## v0.5.0 更新
@@ -34,6 +36,7 @@ v0.5.0 新增**双页观看**与**首页单开（首页占双页）**，工具�
 ## 功能
 
 - 读取 Eagle 当前选中的单个 `.zip` 资源，在独立窗口中阅读。
+- **右侧检查器入口（本变种新增，B 方案）：** 选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后打开原有独立阅读窗口，窗口已打开时复用原窗口并重新读取当前选择。此入口依赖 Eagle 内部 IPC，不是公开 API，详见[变种分支说明](docs/inspector-sidebar.md)。
 - 递归识别各级文件夹里的 JPG / JPEG / PNG / WebP 图片，按相对路径自然排序；忽略 `__MACOSX/`、`._*`、目录和非图片文件。支持 UTF-8 与旧式 GBK 文件名。
 - 三种阅读方式：**整页**（默认，一次一页、滚轮翻页）、**双页**（一次并排两页、按组翻页）与 **连续**（按窗口宽度上下无缝拼接，原生滚动）。
 - **双页观看与首页单开**（v0.5.0 新增）：双页一次展示两页，100% 完整适配；「首页单开」让第 1 页单独占满双页，从第 2 页起两页一组。翻组、页码范围、进度与错误重试均按组处理。
@@ -48,18 +51,20 @@ v0.5.0 新增**双页观看**与**首页单开（首页占双页）**，工具�
 
 ## 安装
 
+**本变种分支没有单独的 Release 包。** 请用本分支源码安装；`main` 的 v0.5.0 Release ZIP 不含检查器入口，升级 Eagle 后也请重新确认该入口（详见[变种分支说明](docs/inspector-sidebar.md)）。
+
 **环境要求：** Eagle 4.0 或更新版本（插件系统自 [Eagle 4.0](https://cn.eagle.cool/support/article/how-to-use-the-eagle-40-plugin-system) 引入）；已在 Eagle 中导入一个 `.zip` 漫画资源。当前仅验证了 Windows 上的 Eagle 4.0.0 Build 23，其他 Eagle 版本与平台尚未实测。
 
-1. 从 GitHub Release 下载 [`eagle-zip-reader-v0.5.0.zip`](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0)（也可以查看[全部 Release](https://github.com/oulaobiao/eagle-zip-reader/releases)）。
-2. 解压后应得到一个 `eagle-zip-reader` 文件夹，`manifest.json` 直接位于其中。
+1. 获取本分支源码，例如：`git clone --branch variant/inspector-sidebar https://github.com/oulaobiao/eagle-zip-reader.git eagle-zip-reader`，或下载 GitHub 上的本分支源码压缩包。
+2. 源码中应直接包含 `manifest.json`、`index.html`、`inspector.html`、`logo.png`、`css/` 与 `js/`；下面的 `eagle-zip-reader` 指包含这些文件的插件文件夹。
 3. 完全退出 Eagle（包括托盘 / 菜单栏图标）。
 4. 把 `eagle-zip-reader` 文件夹放进 Eagle 的 Plugins 目录：
    - **Windows：** `%APPDATA%\Eagle\Plugins\`，等价于 `C:\Users\<用户名>\AppData\Roaming\Eagle\Plugins\`。最终结构为 `%APPDATA%\Eagle\Plugins\eagle-zip-reader\manifest.json`。
    - **macOS：** `~/Library/Application Support/Eagle/Plugins/`，最终结构为 `~/Library/Application Support/Eagle/Plugins/eagle-zip-reader/manifest.json`。该路径来自 Eagle 官方文档，本项目尚未在 macOS 上实测。
 5. 重新启动 Eagle。
-6. 在 Eagle 中选中一个 `.zip` 漫画条目，按 `P` 打开插件面板，点击 **ZIP 漫画阅读器**。首次打开显示第 1 页，之后会恢复到上次阅读的页面。
+6. 在 Eagle 中选中一个 `.zip` 漫画条目：可以按 `P` 打开插件面板并点击 **ZIP 漫画阅读器**，也可以在右侧检查器点击 **打开阅读器**。首次打开显示第 1 页，之后会恢复到上次阅读的页面。
 
-Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Installed on My Computer?](https://cn.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer)（2026-12-16 查阅）。Eagle 的 [How to install plugins?](https://cn.eagle.cool/support/article/how-to-install-plugins) 介绍的是通过内置插件中心安装；本项目以 GitHub Release 的 ZIP 手动安装，不在 Eagle 插件中心分发。
+Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Installed on My Computer?](https://cn.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer)（2026-12-16 查阅）。Eagle 的 [How to install plugins?](https://cn.eagle.cool/support/article/how-to-install-plugins) 介绍的是通过内置插件中心安装；`main` 以 GitHub Release 的 ZIP 手动安装，本变种分支以源码手动安装，不在 Eagle 插件中心分发。
 
 **更新：** 完全退出 Eagle，用新版本中的 `eagle-zip-reader` 文件夹替换 Plugins 目录里的旧文件夹，再启动 Eagle。
 
@@ -70,6 +75,12 @@ Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Ins
 打开阅读器后，可以在工具栏切换 **整页** / **双页** / **连续**、用 **首页单开**（双页时显示）切换首页是否单独占满一屏、用 **从头开始** 重置当前漫画，或进入 / 退出全屏；在页脚输入页码跳转。在 Eagle 中改选其他条目不会自动切换已打开的漫画：点击阅读器左上角的刷新按钮，或关闭阅读器后重新打开插件。
 
 插件重新打开时默认进入**整页**、100%、首页单开关闭；选择**双页**或**连续**后，当前窗口会话中的后续阅读、刷新当前书或换书都会保持该阅读方式（以及双页时的首页单开状态），直到你切回整页或重新打开插件。缩放会按[缩放](#缩放)的规则重置。
+
+### 右侧检查器入口（B 变种）
+
+在 Eagle 中只选中一个 `.zip` 条目，右侧检查器会多出 **ZIP 漫画阅读器** 区域：点击蓝色 **打开阅读器** 按钮，由 Eagle 的插件管理器打开同一个独立窗口插件；如果窗口已经打开，会复用并切回原窗口，再读取当前选中的 ZIP，不会创建第二个阅读窗口。
+
+按钮不可用、提示不受支持，或点击后窗口没有出现时，仍可按 `P` 从插件面板打开，或使用已设置的插件快捷键。这个入口调用 Eagle 内部 IPC，不属于公开 API，升级 Eagle 后可能失效；详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 
 ### 显示方式
 
@@ -179,7 +190,7 @@ Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Ins
 ## 已知限制
 
 - **平台：** 只在 Windows 的 Eagle 4.0.0 Build 23 上验证过。`manifest.json` 的平台字段为 `all`，但 macOS 与其他 Eagle 版本尚未实测；macOS 的 Plugins 路径来自官方文档，不是实测结果。
-- **入口：** 只支持从 Eagle 当前选中的单个 `.zip` 条目打开；没有独立的文件选择器或拖入未导入 ZIP 的入口，也不支持在 Eagle 中双击 ZIP 直接预览。未选择、选中多个或选中非 ZIP 时，阅读器会说明应该选择什么。
+- **入口：** 只支持从 Eagle 当前选中的单个 `.zip` 条目打开；没有独立的文件选择器或拖入未导入 ZIP 的入口，也不支持在 Eagle 中双击 ZIP 直接预览。未选择、选中多个或选中非 ZIP 时，阅读器会说明应该选择什么。本变种另有依赖 Eagle 内部 IPC 的右侧检查器按钮（见[变种分支说明](docs/inspector-sidebar.md)），它仍是同一个窗口插件的快捷入口，不是新的阅读器。
 - **压缩格式：** 仅支持 `.zip`（扩展名判断不区分大小写）；不支持 `.cbz`、RAR、CBR、7Z、PDF、EPUB。加密 ZIP 与分卷 ZIP 会被拒绝；只支持 store(0) 和 deflate(8) 两种压缩方式。
 - **图片格式：** 仅支持 JPG、JPEG、PNG、WebP；GIF、AVIF、HEIC 等不会被当作页面，非图片文件会被忽略。
 - **阅读方式：** 整页、双页与单列连续滚动三种；没有从右到左阅读、拖拽平移、双击复位、旋转或书签。双页固定页序靠前在左，不自动识别横跨两页的宽幅图或更多单开页（例如封面后的扉页）；「首页单开」只作用于第 1 页，且只让首页单独占一屏、不拉伸封面；配对按顺序两页一组，不提供手动重排。连续模式中所有页面等宽、紧贴排列，不支持逐页不同宽度、页间留白或瀑布流。没有自定义滚轮缓动，滚动速度与惯性由系统 / Chromium 决定。
@@ -203,7 +214,7 @@ Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Ins
 npm test
 ```
 
-该命令运行 `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js`，共 **51 项**：ZIP 核心 5 项，滚轮翻页判定 12 项，缩放计算 8 项，图片尺寸文件头解析 5 项，连续滚动几何与预加载窗口 8 项，双页配对、首页单开与布局计算 13 项。
+该命令运行 `node --test tests/zip-archive.test.js tests/wheel-turn-gate.test.js tests/zoom-control.test.js tests/image-size.test.js tests/continuous-scroll.test.js tests/spread-layout.test.js tests/inspector-entry.test.js`，共 **56 项**：原有 51 项（ZIP 核心 5、滚轮翻页判定 12、缩放计算 8、图片尺寸文件头解析 5、连续滚动几何与预加载窗口 8、双页配对 / 首页单开 / 布局计算 13），加本变种的 5 项检查器入口测试。
 
 - **ZIP 核心**（`tests/zip-archive.test.js`）：自然排序；嵌套目录与系统元数据过滤；store / deflate；数据描述符；UTF-8 与 GBK 文件名；ZIP64；无效 ZIP；加密条目；CRC 损坏。
 - **滚轮判定**（`tests/wheel-turn-gate.test.js`）：像素 / 行 / 页滚动量归一化；整页模式一格翻一页；触控板一次手势只翻一页与惯性抑制；冷却；方向反转；原生滚动旁路；状态重置。
@@ -211,11 +222,12 @@ npm test
 - **图片尺寸**（`tests/image-size.test.js`）：PNG / 基线 JPEG / 渐进 JPEG / WebP 的 VP8X、VP8、VP8L 头部解析；截断、坏启动码、错误格式与超限尺寸拒绝；用仓库演示 ZIP 中的真实 PNG / JPEG / WebP 文件交叉校验。
 - **连续滚动**（`tests/continuous-scroll.test.js`）：页面边界归属与 0.5px 容差；视口可见范围；正常 / 快速 / 向上滚动时的预加载顺序与保留范围；首尾和极小书；非法输入。
 - **双页配对与布局**（`tests/spread-layout.test.js`）：关闭 / 开启首页单开的 1–40 页配对、全部页恰好归属一组、组内第二页跳页归一、开启锚点往返可逆、奇偶与单双页边界、非法输入；两页 / 单页组的完整适配、不同宽高比、6px 中缝、缩放与非法几何输入。
+- **检查器入口**（`tests/inspector-entry.test.js`，5 项）：内部打开请求的 IPC 缺失、父窗口 / 插件 ID 缺失、发送异常分支；manifest 同时保留窗口入口与 ZIP 检查器入口，以及 CSP、脚本与样式接线。
 
 其他开发命令：
 
 ```powershell
-npm run lint:syntax   # 检查七个前端脚本的语法
+npm run lint:syntax   # 检查八个前端脚本的语法
 npm run package       # 先提交，再从 HEAD 生成 dist/eagle-zip-reader-v<版本>.zip
 ```
 
@@ -246,8 +258,11 @@ npm run package       # 先提交，再从 HEAD 生成 dist/eagle-zip-reader-v<�
 | --- | --- |
 | [`manifest.json`](manifest.json) | Eagle 窗口插件清单 |
 | [`index.html`](index.html) | 阅读窗口结构、图标与 Content-Security-Policy |
+| [`inspector.html`](inspector.html) | 本变种新增：右侧检查器入口与提示（Content-Security-Policy） |
 | [`css/app.css`](css/app.css) | 深色 / 浅色界面、双页跨页、连续长卷与页内占位样式 |
+| [`css/inspector.css`](css/inspector.css) | 本变种新增：右侧检查器入口样式 |
 | [`js/app.js`](js/app.js) | 窗口交互、整页 / 双页 / 连续阅读、预加载、缩放、全屏、进度保存 |
+| [`js/inspector-entry.js`](js/inspector-entry.js) | 本变种新增：检查器按钮、打开请求与失败提示 |
 | [`js/spread-layout.js`](js/spread-layout.js) | 双页配对、首页单开、翻组归属与双页尺寸计算（纯计算） |
 | [`js/continuous-scroll.js`](js/continuous-scroll.js) | 连续滚动几何、当前页、可见范围与预加载窗口（纯计算） |
 | [`js/image-size.js`](js/image-size.js) | 从 PNG / JPEG / WebP 文件头读取宽高比（纯计算） |
@@ -260,8 +275,10 @@ npm run package       # 先提交，再从 HEAD 生成 dist/eagle-zip-reader-v<�
 | [`tests/image-size.test.js`](tests/image-size.test.js) | 图片文件头尺寸解析测试 |
 | [`tests/spread-layout.test.js`](tests/spread-layout.test.js) | 双页配对、首页单开与布局计算测试 |
 | [`tests/continuous-scroll.test.js`](tests/continuous-scroll.test.js) | 连续滚动几何与预加载规划测试 |
+| [`tests/inspector-entry.test.js`](tests/inspector-entry.test.js) | 检查器打开请求与 manifest 接线测试 |
 | [`docs/basic-functions.md`](docs/basic-functions.md) | 产品需求与验收基线（中文） |
 | [`docs/testing.md`](docs/testing.md) | 测试环境、用例与未覆盖项 |
+| [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md) | B 变种：右侧检查器入口的实现、风险、安装与验证记录 |
 | [`docs/screenshots/`](docs/screenshots/) | 使用原创演示漫画截取的界面截图 |
 | [`samples/`](samples/README.md) | 原创演示漫画、生成脚本与说明 |
 | [`scripts/package-release.mjs`](scripts/package-release.mjs) | 从已提交的 HEAD 构建 Release ZIP |
