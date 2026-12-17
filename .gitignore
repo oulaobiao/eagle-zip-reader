@@ -6,6 +6,7 @@ dist/
 
 # Local test/build byproducts
 .ptc-repl-*
+.ptc-perf/
 *.tmp
 *.log
 __pycache__/

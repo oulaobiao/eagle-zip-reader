@@ -1,40 +1,15 @@
 /*
  * 连续滚动模式的纯计算模块。
  *
- * 输入是从 DOM 量得的每一页 offsetTop / offsetHeight（相对于滚动内容顶部）。
- * 这里只负责几何判断与预加载窗口规划，不读写 DOM、不加载图片，方便用 Node
+ * 输入是每一页的 offsetTop / offsetHeight（相对于滚动内容顶部）。
+ * 这里只负责几何判断与全书预热顺序规划，不读写 DOM、不加载图片，方便用 Node
  * 单元测试覆盖边界行为。
  */
 (function (root) {
     'use strict';
 
-    const DEFAULT_OPTIONS = Object.freeze({
-        // 停在原地时：向下多预加载 4 页，向上多预加载 2 页。
-        ahead: 4,
-        behind: 2,
-        // 快速滚动时：朝滚动方向多预加载 6 页，反方向只保留 1 页。
-        fastAhead: 6,
-        fastBehind: 1,
-        // 已解码页面保留范围：朝阅读方向 7 页、反方向 3 页。
-        // 快速滚动时多加载的页面不会因为速度下降而立刻被回收。
-        keepAhead: 7,
-        keepBehind: 3
-    });
-
     function nonNegativeInteger(value, fallback) {
         return Number.isInteger(value) && value >= 0 ? value : fallback;
-    }
-
-    function resolveOptions(options) {
-        const source = options || {};
-        return {
-            ahead: nonNegativeInteger(source.ahead, DEFAULT_OPTIONS.ahead),
-            behind: nonNegativeInteger(source.behind, DEFAULT_OPTIONS.behind),
-            fastAhead: nonNegativeInteger(source.fastAhead, DEFAULT_OPTIONS.fastAhead),
-            fastBehind: nonNegativeInteger(source.fastBehind, DEFAULT_OPTIONS.fastBehind),
-            keepAhead: nonNegativeInteger(source.keepAhead, DEFAULT_OPTIONS.keepAhead),
-            keepBehind: nonNegativeInteger(source.keepBehind, DEFAULT_OPTIONS.keepBehind)
-        };
     }
 
     function validGeometry(offsets, heights) {
@@ -88,19 +63,33 @@
         const height = Number.isFinite(viewportHeight) ? Math.max(0, viewportHeight) : 0;
         const bottom = top + height - 0.5;
 
+        // 页面首尾相接、越往后越靠下。用二分查找而不是从第 1 页开始逐页扫描，
+        // 这样滚动到长书后半段时，每帧的可见范围判定仍是 O(log N)。
+        let low = 0;
+        let high = count - 1;
         let start = count;
-        for (let i = 0; i < count; i += 1) {
-            if (offsets[i] + heights[i] > top) {
-                start = i;
-                break;
+        while (low <= high) {
+            const middle = (low + high) >> 1;
+            if (offsets[middle] + heights[middle] > top) {
+                start = middle;
+                high = middle - 1;
+            } else {
+                low = middle + 1;
             }
         }
         if (start === count) return { start: 0, end: -1 };
 
+        low = start;
+        high = count - 1;
         let end = -1;
-        for (let i = start; i < count; i += 1) {
-            if (offsets[i] < bottom) end = i;
-            else break;
+        while (low <= high) {
+            const middle = (low + high) >> 1;
+            if (offsets[middle] < bottom) {
+                end = middle;
+                low = middle + 1;
+            } else {
+                high = middle - 1;
+            }
         }
         if (end < start) return { start, end: start };
         return { start, end };
@@ -113,16 +102,16 @@
     }
 
     /**
-     * 根据当前可见页面、滚动方向和速度生成预加载顺序与保留范围。
+     * 根据当前可见页面和滚动方向生成全书预热顺序。
      *
      * - 可见页总是最先加载；
-     * - 然后沿滚动方向向前加载，再加载反方向作为回滚缓冲；
-     * - 保留范围包含可见页、keepAhead 个前方页面与 keepBehind 个后方页面。
-     * direction: 1 向下（默认），-1 向上；fast: 是否处于快速滚动。
+     * - 然后一直沿滚动方向加载到书尾 / 书首，再回头加载另一侧；
+     * - 所有页面最终都在计划里，不再有页数窗口或淘汰范围。
+     * direction: 1 向下（默认），-1 向上。fast 参数保留给调用方兼容，
+     * 不影响计划：快滚也不会跳过或丢弃任何页面。
      */
-    function buildPreloadPlan(input, options) {
+    function buildPreloadPlan(input) {
         const source = input || {};
-        const cfg = resolveOptions(options);
         const count = nonNegativeInteger(source.count, 0);
         if (count === 0) return { loadOrder: [], keepStart: 0, keepEnd: -1 };
 
@@ -130,36 +119,71 @@
         const rawLast = clampIndex(source.last, count);
         const last = Math.max(first, rawLast);
         const movingUp = source.direction === -1;
-        const fast = Boolean(source.fast);
-        const ahead = fast ? cfg.fastAhead : cfg.ahead;
-        const behind = fast ? cfg.fastBehind : cfg.behind;
 
         const loadOrder = [];
-        const seen = new Set();
         function add(index) {
-            if (index < 0 || index >= count || seen.has(index)) return;
-            seen.add(index);
+            if (index < 0 || index >= count) return;
             loadOrder.push(index);
         }
 
         for (let i = first; i <= last; i += 1) add(i);
         if (movingUp) {
-            for (let i = first - 1; i >= first - ahead; i -= 1) add(i);
-            for (let i = last + 1; i <= last + behind; i += 1) add(i);
+            for (let i = first - 1; i >= 0; i -= 1) add(i);
+            for (let i = last + 1; i < count; i += 1) add(i);
         } else {
-            for (let i = last + 1; i <= last + ahead; i += 1) add(i);
-            for (let i = first - 1; i >= first - behind; i -= 1) add(i);
+            for (let i = last + 1; i < count; i += 1) add(i);
+            for (let i = first - 1; i >= 0; i -= 1) add(i);
         }
 
-        const keepStart = clampIndex(
-            movingUp ? first - cfg.keepAhead : first - cfg.keepBehind,
-            count
+        // 不再淘汰任何已加载页面；保留这两个字段，方便调用方显式断言“全书保留”。
+        return { loadOrder, keepStart: 0, keepEnd: count - 1 };
+    }
+
+    function validMetrics(metrics) {
+        return Boolean(
+            metrics &&
+            Array.isArray(metrics.offsets) &&
+            Array.isArray(metrics.heights) &&
+            metrics.offsets.length > 0 &&
+            metrics.offsets.length === metrics.heights.length &&
+            Number.isFinite(metrics.totalHeight)
         );
-        const keepEnd = clampIndex(
-            movingUp ? last + cfg.keepBehind : last + cfg.keepAhead,
-            count
-        );
-        return { loadOrder, keepStart, keepEnd };
+    }
+
+    /**
+     * 缩放整条连续页面列时，不重新逐个读取 DOM：所有偏移、页高和总高
+     * 都是同一线性缩放因子的倍数。
+     */
+    function scaleMetrics(metrics, factor) {
+        if (!validMetrics(metrics) || !Number.isFinite(factor) || factor < 0) return null;
+        return {
+            offsets: metrics.offsets.map((value) => value * factor),
+            heights: metrics.heights.map((value) => value * factor),
+            totalHeight: metrics.totalHeight * factor
+        };
+    }
+
+    /**
+     * 某一页按真实宽高比修正占位高度后，只平移其后页面的偏移和总高。
+     * 其它页面已经测得的分数像素保持不变。
+     */
+    function updatePageHeight(metrics, index, height) {
+        if (!validMetrics(metrics) || !Number.isInteger(index) ||
+            index < 0 || index >= metrics.heights.length ||
+            !Number.isFinite(height) || height < 0) {
+            return metrics;
+        }
+        const delta = height - metrics.heights[index];
+        if (Math.abs(delta) < 0.000001) return metrics;
+        const heights = metrics.heights.slice();
+        heights[index] = height;
+        const offsets = metrics.offsets.slice();
+        for (let i = index + 1; i < offsets.length; i += 1) offsets[i] += delta;
+        return {
+            offsets,
+            heights,
+            totalHeight: metrics.totalHeight + delta
+        };
     }
 
     const kit = {
@@ -167,8 +191,9 @@
         findTopPage,
         findVisibleRange,
         buildPreloadPlan,
-        clampIndex,
-        DEFAULT_OPTIONS
+        scaleMetrics,
+        updatePageHeight,
+        clampIndex
     };
 
     root.ContinuousScrollKit = kit;

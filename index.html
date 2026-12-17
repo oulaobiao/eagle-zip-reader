@@ -173,10 +173,16 @@
         </section>
 
         <footer class="reader-footer">
-            <div id="shortcutHint" class="shortcut-hint" aria-hidden="true">
-                <span id="hintPaged"><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
-                <span id="hintDouble" hidden><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻双页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
-                <span id="hintContinuous" hidden><kbd>←</kbd><kbd>→</kbd> 跳页 <span class="dot">·</span> 滚轮 连续滚动 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
+            <div class="footer-left">
+                <div id="shortcutHint" class="shortcut-hint" aria-hidden="true">
+                    <span id="hintPaged"><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
+                    <span id="hintDouble" hidden><kbd>←</kbd><kbd>→</kbd> / 滚轮 翻双页 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
+                    <span id="hintContinuous" hidden><kbd>←</kbd><kbd>→</kbd> 跳页 <span class="dot">·</span> 滚轮 连续滚动 <span class="dot">·</span> <kbd>Ctrl</kbd>+滚轮 缩放 <span class="dot">·</span> <kbd>F</kbd> 全屏</span>
+                </div>
+                <div id="qualityActions" class="quality-actions" role="group" aria-label="画质与原图">
+                    <button id="currentOriginalBtn" class="quality-btn" type="button" aria-pressed="false" title="当前页正在使用压缩预览；点击只把当前页改为原图" disabled>当前图为原图</button>
+                    <button id="allOriginalBtn" class="quality-btn" type="button" aria-pressed="false" title="所有页面都改为原图，会明显增加内存占用" disabled>全部改为原图</button>
+                </div>
             </div>
 
             <nav class="page-nav" aria-label="翻页">
@@ -223,6 +229,7 @@
     <script src="js/continuous-scroll.js"></script>
     <script src="js/image-size.js"></script>
     <script src="js/spread-layout.js"></script>
+    <script src="js/page-quality.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

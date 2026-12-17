@@ -3,13 +3,13 @@
 | 项目 | 内容 |
 | --- | --- |
 | 测试日期 | 2026-12-17 |
-| 对应版本 | 0.6.0 |
+| 对应版本 | 0.7.0（2026-12-17 发布） |
 | 系统 | Windows 11 专业版，版本 26300 |
 | Eagle | 4.0.0 Build 23（Electron 22.3.7） |
 | 补充测试台 | Chrome 159.0.8154.59（无头，CDP 真实滚轮 / 点击 / 键盘） |
 | Node.js / npm | v24.11.1 / 11.6.2 |
 
-v0.6.0 的验证结果见[第 10 节](#10-v060-验证2026-12-17)：仓库内 **63 项** Node 自动化测试全部通过，并在 Eagle 4.0.0 Build 23 中实测了 ZIP 首图缩略图与 10% 缩放下限。第 1–9 节保留 v0.5.0 发布时与检查器入口合入时的原始记录和当时数量，不改写历史：v0.5.0 时的仓库内测试为 **51 项**，仓库外的 Chrome CDP 测试台为 **17 个场景、5,384 项断言**（v0.6.0 未重跑，其中缩放下限的描述属于当时）。v0.5.0 / v0.6.0 的 Eagle 真实检查都使用了一本真实的 **29 页、17.68 MiB（18,543,708 字节）WebP 漫画**，未采集其内容截图或标题；所有提交的文档截图仍使用仓库自带的原创演示漫画，并由 Chrome 测试台以同一份 HTML / CSS / JS 截取。各层具体范围与未覆盖项见下文。
+v0.7.0（2026-12-17 发布；以下验证在发布前完成）的验证结果见[第 12 节](#12-v070-验证2026-12-17)：仓库内 **72 项** Node 自动化测试全部通过（第一至四轮时为 66 项）；另用本地临时 Chrome 159 测试台完成第一至四轮的 50 项功能检查与 36 / 400 页合成性能对照，第五轮在 36 页 1280×1810 上复跑该 50 项仍 **50/50**，并新增 **35/35**（`probe-quality.cjs`，混合 6 页）、**38/38**（`probe-quality-modes.cjs`，6 页全大图）与 **9/9**（`probe-quality-edges.cjs`，边界 / 重置）画质检查，以及 24×8000×12000、16×15000×15000 合成素材性能对照；审查后的 stale / 重试 / 错误释放 / 按钮 / 布局探针见 12.5.5。**v0.7.0 没有在 Eagle 中手工回归**（第五轮运行期文件已复制到本机 Eagle 插件目录并核对 SHA-256，但未在 Eagle 中打开阅读窗口）；第五轮的大图压缩预览、原图按钮与相关性能只在 Chrome 合成素材上验证，没有实体触控板或真实私人漫画测试。v0.6.0 的验证结果见[第 10 节](#10-v060-验证2026-12-17)：仓库内 **63 项** Node 自动化测试全部通过，并在 Eagle 4.0.0 Build 23 中实测了 ZIP 首图缩略图与 10% 缩放下限。第 1–9 节保留 v0.5.0 发布时与检查器入口合入时的原始记录和当时数量，不改写历史：v0.5.0 时的仓库内测试为 **51 项**，仓库外的 Chrome CDP 测试台为 **17 个场景、5,384 项断言**（v0.6.0 未重跑，其中缩放下限的描述属于当时）。v0.5.0 / v0.6.0 的 Eagle 真实检查都使用了一本真实的 **29 页、17.68 MiB（18,543,708 字节）WebP 漫画**，未采集其内容截图或标题；所有提交的文档截图仍使用仓库自带的原创演示漫画，并由 Chrome 测试台以同一份 HTML / CSS / JS 截取。各层具体范围与未覆盖项见下文。
 
 v0.5.0 的重点是新增**双页观看**与**首页单开（首页占双页）**，同时回归整页、连续与缩放。上一版（v0.4.0）的完整测试记录保留在 [v0.4.0 标签的 docs/testing.md](https://github.com/oulaobiao/eagle-zip-reader/blob/v0.4.0/docs/testing.md)。
 
@@ -252,3 +252,165 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 - 发布 ZIP 含 19 个文件（含 `js/zip-thumbnail.js`、`js/zoom-control.js`、`inspector.html`、`README.md`、`README.en.md`、`CHANGELOG.md` 等），不含 `docs/`、`tests/` 与 `samples/`；README 与 CHANGELOG 已写明 `v0.6.0` 已发布。
 - CI：GitHub Actions 对发布提交 `4937a6d` 的 [run 49975828449](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49975828449) 在 Node.js 20 / 22 / 24 上运行 `npm test` 与 `npm run lint:syntax`，结论为 success。
 - 该正式版本把此前未发布的检查器入口、ZIP 首图缩略图、10%–400% 缩放与评审修复（取整后的缩放按钮禁用、EXIF 显示方向宽高、旧 `noThumbnail` 清理、入口级失败测试）一起交付。
+
+## 12. v0.7.0 验证（2026-12-17，发布前）
+
+环境：Windows 11 专业版，版本 26300；Node.js 24.11.1 / npm 11.6.2；本机 Chrome 159.0.8154.59（无头，CDP）。保留 v0.6.0 的 Eagle 4.0.0 Build 23 记录作历史对照，但**本轮没有在 Eagle 中打开阅读窗口或手工回归，也没有使用本机真实 Eagle 资源库（私有漫画未用于测试）**；第五轮运行期文件已复制到本机 Eagle 插件目录并核对 SHA-256，但未在 Eagle 中实际打开阅读器。本轮所有交互与性能数字都来自仓库外的临时 Chrome 测试台，不要把 Chrome 的结果写成 Eagle 验证。12.1–12.4 保留第一至四轮的原始记录与当时口径（Node 66 项、lint 9 个脚本、默认解码原图，性能对照为 36 页 / 400 页）；**12.5 是第五轮（最终口径：Node 72 项、lint 10 个脚本、大图默认压缩预览与原图按钮）**，其性能对照与 12.3 并列，不替换 12.3 的旧数据。
+
+### 12.1 Node 自动化与语法检查
+
+- **第五轮（最终口径，2026-12-17，v0.7.0 发布前）：** `npm test`：**72 项全部通过**（ZIP 核心 5、滚轮判定 12、缩放计算 9、图片尺寸 5、连续滚动 11、双页配对与布局 13、画质策略 6、检查器入口 5、ZIP 缩略图 6）。新增 `tests/page-quality.test.js` **6 项**：RGBA 估算（宽 × 高 × 4）、单页 32 MiB 阈值与边界、预览尺寸 ≤1600 且不放大 / 极端比例 / 非法输入、变体策略（大图预览、小图原图、全部 / 当前原图、预览不可用回退）、质量 0.82 与 1600 常量。`npm run lint:syntax`：通过，覆盖 **10 个运行期脚本**（新增 `js/page-quality.js`）。`git diff --check`：通过（无空白错误）。以上测试在 v0.7.0 发布前的工作树完成。
+- **第一至四轮（当时口径，历史）：** `npm test`：**66 项全部通过**。其余 55 项沿用 v0.6.0；`tests/continuous-scroll.test.js` 从 8 项扩为 **11 项**，新增 / 改写覆盖：向下 / 向上 / fast 的全书预热计划（每个方向都覆盖全部页面）、`keepStart=0 / keepEnd=N-1` 不再保留窗口、5,000 页的深层二分可见范围、`scaleMetrics` 等比缩放偏移 / 页高 / 总高、`updatePageHeight` 只平移后续页偏移且不修改源对象；非法输入、首尾边界与 0.5px 容差继续由原用例覆盖。`npm run lint:syntax`：当时通过，覆盖 **9 个运行期脚本**（当时没有新增脚本文件，`continuous-scroll.js` 的导出增加，HTML / package 清单不需要变动）。
+- 这些 Node 测试不调用真实 DOM、canvas、Chrome、Eagle API 或内部 IPC，**不覆盖** `warmPage` / `setWarmPlan` / `ensureWarmPump` / `createPreviewBlob` / canvas 预览生成 / 按钮状态 / 翻页快换 / 滚动帧时序，也不证明性能目标已达到；这些由 12.2 与 12.5 的本地 Chrome 测试台补充。
+
+### 12.2 第一至四轮临时 Chrome 测试台：功能检查（50 项）
+
+测试台加载仓库同一份 `index.html`、`css/app.css` 与全部 `js/*.js`；只把 Eagle API、ZIP 读取与磁盘进度替换为临时桩，用真实的 `js/app.js` / `js/continuous-scroll.js` 等源码，**`js/app.js` 没有测试专用分支**。临时测试目录（`.ptc-perf/`，被 `.gitignore` 忽略）与合成素材不进入仓库和 CI。页面用 Chrome CDP `Emulation.setDeviceMetricsOverride` 设为 1122×812 / DPR 1；导航按钮与模式切换主要用 DOM `click()`，反向翻页与连续模式滚轮用 CDP `Input.dispatchKeyEvent` / `Input.dispatchMouseEvent` 注入真实输入管线；`Ctrl + wheel` 用 CDP 的 `modifiers=2`。测试页面的合成书有 **36 页 1280×1810 WebP**（本机临时生成，约 5.0 MB，属于原创几何 / 噪声合成图，不含任何私人漫画）；两个故障场景用查询参数在桩里把指定页的 ZIP 读取设为 CRC 失败。
+
+**补充回归（用户反馈“都读取缓存过了，翻页后还是得重新加载”）：** 复现确认没有淘汰缓存在回收；问题在连续模式的“准备完成”只代表整本已从 ZIP 读出（`probeFeedDimensions` 后 `reads.size === 36`），不代表已解码进入 `pageWarm` / 列表槽位。修复前，连续列表刚显示时只有 3–4 个 `.is-loaded`，32–33 个仍是 `idle`；此时用页码跳到第 31 页，目标槽位立刻变为 `.is-loading`，2 秒后才最终 `.is-loaded`。修复为在显示前先 `warmAllPagesForFeed` 解码整本，再由 `buildContinuousFeed` 在隐藏状态预填所有槽位，全部 loaded / error 后才取消 `feedPreparing` 并显示列表；同时列表槽位直接复用 `pageWarm` 里已经解码的同一个 `<img>` 节点，不再对预热的整本页面重新赋 `src` / `decode()`。新增两条断言：“连续列表显示瞬间 loaded === 36、loading === 0、idle === 0”，以及准备 / 显示期间 `HTMLImageElement.prototype.decode` 调用增量为 0（失败页重试等非预热路径仍走普通解码）。修复后同一跳页立即得到 `.is-loaded`、不出现页内转圈。
+
+**第三轮补充（用户反馈整页仍弹转圈、图片较大且翻得快时仍报错）：** 本轮复现了整页的转圈：首张刚显示时下一页还没在 `pageWarm` 里完成，`displayPage` 会把当前 `#pageImage` 的 `is-ready` 移除并弹整屏 loading；此前整页和双页都用独立的可见 `<img>` 对同一 Blob URL 再 `decode()` 一次，与后台预热形成两个解码副本。用 8000×12000、15000×15000 的合成页也能在首张刚 ready 后立即点下一页时看到这个 overlay。现在 `displayPage` 复用 `pageWarm` 的已解码节点（`activatePageImage`），已有可见页时翻页不擦旧图、不弹整屏遮罩，`src` 保持到新页节点真正上屏；`warmPage` 的瞬时解码失败会包装为 `IMAGE_DECODE_FAILED`，由 `warmPageForDemand` / 连续预热 / 双页换组丢弃并重试一次，不会再留下永久 `error` 条目。双页随后也改为 `loadSpreadSide` 复用 `pageWarm`、`showSpreadSideImage` / `restoreSpreadSideImage` 切换与恢复槽位节点：有一组完整旧跨页时，下一组在后台等待新节点期间保留旧跨页，完成后一起换页；首次进入双页或旧跨页本身有错误时仍显示 loading，单侧重试仍只显示失败侧小转圈。需要说明：**用户具体是哪条报错文本并没有提供，本轮没有在用户机器或 Eagle 的 Electron 版本上复现那个报错本身**；已验证的是确定存在的双份解码、整页转圈与“一次瞬时失败永久毒化页面”路径。临时 `probe-fast-next.cjs`、`probe-retry.cjs` 与 `probe-double-swap.cjs`（均不进入仓库）确认：36 页上立即点整页下一页时 `overlay=false` 且旧 `src` 仍在，直到完成后 `src` 才换为下一页；人为让每个 Blob URL 的第一次 `decode()` 拒绝一次后，首张、下一页与连续模式 36 个槽位全部恢复成功、无错误卡、无未捕获异常；双页下一组未完成预热时 `overlay=false`、旧跨页仍 `is-ready`、两个旧 `src` 保持，完成后两页都 `is-loaded`，全预热后的下一组 `decode()` 增量为 0。24 张 8000×12000 的双页探针同样完成立即换组且 `decode` 增量 0、无错误卡。
+
+**第四轮（用户要求删除单页 / 双页模式的翻页加载弹窗）：** `displayPage` 和 `displaySpread` 不再给 `els.pageLoading` 写任何翻页提示，二者进入时都把 `pageLoading.hidden` 设为 `true` 且整个等待过程不再显示；不需要的 `isPageWarmReady` 也已删除。单页 / 双页不再通过 loading 遮罩反馈加载，而是保留旧图（有旧图时）直至目标节点就绪；首次打开、首次进入双页、旧跨页带错误时没有旧图可保留，直接等待，页面短暂空白但不再出现弹窗。错误面板、双页单侧重试的页内小转圈和连续模式进入准备的整块进度都保留。新增临时 `probe-no-popup.cjs`：在 `DOMContentLoaded` 时对 `#pageLoading.hidden` 安装 `MutationObserver`，覆盖首开、立即翻整页、切入双页、立即翻双页四个阶段，结果均为 `hidden=true`、`__pagePopupVisible=false`，同时页面正常切换（整页 `src` 改变、双页两边 `src` 改变、无 `.is-error`）；50 项回归仍全部通过。
+
+本轮自动化 **50 项断言全部通过**，console error 0、未处理异常 0。覆盖与结果：
+
+- 打开后 36 页都已读入会话缓存（`reads.size === 36`，共 36 次读取）；此后整页下一页 / 键盘反向翻页都不再访问 ZIP；预热页翻页时 `pageLoading.hidden` 保持 true、旧页 `is-ready` 保持到新解码完成。
+- 双页下一组在已预热时同步进入 `aria-busy=true`，加载遮罩保持隐藏、旧跨页 `is-ready` 保持可见；完成后 `aria-busy=false`、页码 / 范围正确；首页单开开启与关闭仍保持可逆锚点（页 3：`[3,4]` 关闭 → 开启 `[2,3]` → 关闭回 `[3,4]`）。
+- 双页 → 连续切换时状态保持当前页；**连续列表首次显示的那个同步时刻**，36 个槽位全部 `.is-loaded`、0 个 `.is-loading`、0 个 idle，`readCalls` 保持 36 不增加，准备 / 显示期间没有新增 `decode()` 调用（直接复用已解码节点）；页面跳 21、当前页 / 路径 / 滚动位置与页顶对齐（误差 ≤ 1.5px）。
+- 连续 Ctrl + 滚轮 100%→110%：同一指针下的页面索引、横向相对位置与纵向相对位置保持（横向 / 纵向 fx、fy 容差 0.01）；缩放后跳第 30 页与页顶对齐（≤ 2.5px）；窗口 900×700 后当前页仍为 30 且页顶对齐（≤ 6px）；缩到 10% 时缩放文本 `10%`、− 按钮 disabled、页面列居中含误差 ≤ 1.5px。
+- 连续模式失败页（`?fail=4`，第 5 页）：35 个 `.is-loaded` + 1 个 `.is-error`，页内出现「重试这一页」；清除注入失败后点重试，仅该页重新读取（读取增量 ≤ 1）并变为 `.is-loaded`。
+- 整页失败页（`?fail=1`）：进入第 2 页显示错误面板、旧图不再 ready、无残留 loading；清除失败后重试成功；此路径验证 `discardCachedPage` 清理了失败的预热条目并重新读取。
+- 双页单侧失败（`?fail=4`，组 `[5,6]`）：第 6 页仍显示、第 5 页错误卡；点「重试这一页」后回到整组 ready，另一侧图片的 Blob URL 保持不变，组与 100% 缩放保持。
+- 连续冷启动（设 20ms 桩读取延迟）时立刻切回整页取消准备：不残留 loading / 错误；再切回连续后全部 36 页最终完成，无全局错误；这覆盖 `probeFeedDimensions` 的取消代次与新缓存回退。
+
+**局限：** 按钮导航多数直接调用 DOM `element.click()`，没有逐一做 CDP 鼠标命中几何；未覆盖真实触控板、真实鼠标滚轮翻页（v0.5 CDP 套件的 100% 滚轮翻页记录仍是历史基线，本轮未重跑）、Eagle 内部 IPC、Eagle 窗口、macOS 与其他 Eagle / Chromium 版本。性能测试合成图的风味与真实复杂漫画不同，也未做长时内存 RSS 测量。
+
+### 12.3 第一至四轮临时 Chrome 测试台：性能对照（36 / 400 页）
+
+同一临时测试台在改动前后、同一台机器上运行，Chrome `Emulation.setCPUThrottlingRate` 把 CPU 节流到 **20×**（模拟慢机 / 重负载；这是压力测试，不是实际 Eagle 帧率）。性能脚本用硬编码的 400px 导航节拍连续发 80 次 `deltaY=480` 的 CDP `mouseWheel`；在页面内用 `requestAnimationFrame` 记录帧间隔，用 `PerformanceObserver(longtask)` 记录长任务，并统计 `.feed-page.is-loaded` 与 ZIP 读取次数。改动前、改动后各跑多轮，取范围而非只挑最好的一轮；数字存在明显波动。**以下为第一至四轮（Node 66 项；当时默认解码原图）的数据，保留不改；第五轮（大图默认压缩预览）在 24×8000×12000 与 16×15000×15000 上的并列对照见 12.5。**
+
+36 页 1280×1810 合成 WebP（5 个整页翻页 + 连续滚动 80 步）：
+
+| 指标 | 改动前（v0.6.0 代码） | 改动后（v0.7.0 发布代码） |
+| --- | --- | --- |
+| 整页下一页就绪（点击→新图 `src` 已换、`complete`、自然尺寸>0，5 次） | 53.2–72.6 ms | 24.5–45.3 ms（第三轮修正后就绪判定） |
+| 连续滚动帧间隔 P95 | 33.4 ms | 16.7 ms（第三轮） |
+| 连续滚动最大帧间隔 | 79.1 ms | 25–33.4 ms（第三轮） |
+| 连续滚动中 >25 ms 的帧 | 46（约 445 帧） | 0–3（564–571 帧） |
+| 连续滚动 longtask | 1 个 / 总 57 ms | 0 |
+| 连续模式整本读取次数（进入前已读 2 页） | 50 | 36（后续翻页 / 换模式不再增加） |
+| 连续滚动后在内存中保留的已加载槽位 | 10 | 36（整本保留） |
+| 改动后无节流（1×）同样 36 页 | — | 整页新图就绪 0.9–3.8 ms；连续 743 帧、P95 / 最大 4.2 / 4.3 ms、0 longtask |
+
+**更正旧记录：** 早先的 0.7–17.3 ms / 8.1–8.2 ms 行来自节点复用前的代码与旧测试脚本。前者只检查 `document.getElementById('pageImage').is-ready` 和 `pageLoading.hidden`；在保留旧页可见的实现里，这两个条件会在新页还没换上时仍为真，因此把“没有遮罩的旧图”误算成“新页 ready”。第三轮已把判定改为新图 `src` 变化、`complete` 且自然宽高可用，重新测得以上数字；旧数字已从 README、英文版与 CHANGELOG 撤回。新测量下整页仍比改动前快，连续 P95 仍约为改动前的一半，但并非早先宣称的 8 ms。
+
+400 页合成书（1100×1650 简单页面，重复循环素材）对照：
+
+- **改动后 1× CPU：** 连续列表显示时整本 400 个槽位已经 `.is-loaded`（共 400 次读取）；连续滚动 80 步，743 帧、P95 4.3 ms、最大 4.3 ms、0 longtask，整页下一页新图就绪 1.5–4.1 ms。这说明新热路径在正常速度下对 400 页整本常驻没有引入卡顿。
+- **改动后 20× CPU：** 等整本 400 个槽位都 `.is-loaded` 后，最新一轮为 P95 37.4 ms、最大 50 ms、454 帧、49 个 >25 ms 帧、0 longtask；此前同一代码的轮次出现过 P95 37.5–49.9 ms、最大 79–162 ms 和多个 longtask。改动前同条件（只保留约 10 个已加载槽位）的一轮为 P95 45.8 ms、最大 66.7 ms、3 个 longtask（总 166 ms）。也就是说：**在 20× 极端节流下，400 页全图滚动仍然明显卡顿，本轮并未把它变成“完美流畅”**；profiling 还剩大量渲染 / 合成工作，不能把 36 页的改善外推为所有书 / 所有机器都无掉帧。400 页 20× 准备还曾超过旧测试脚本的 30 秒等待上限（脚本改为 300 秒后成功）；这是整本预热耗时，不是页面错误，也不能宣称大书准备很快。改动前 400 页的读取次数为 414（入口量尺寸 + 按需加载），改动后为 400 次。
+
+### 12.4 未验证
+
+- **第五轮补充（2026-12-17，最终口径）：** 第五轮运行期文件（`index.html`、`css/app.css`、`js/app.js`、`js/page-quality.js`）已复制到本机 Eagle 插件目录并逐一核对 SHA-256 与仓库一致（该目录的 `manifest.json` 已是 `0.7.0`），但**没有在 Eagle 中打开阅读窗口或手工实测**（本机 Eagle 库是用户私有内容，本轮未用私有漫画测试）；大图压缩预览、两个原图按钮、相关性能与 760×520 响应式仍只在临时 Chrome 159 测试台验证。第五轮的限制详见 12.5.6。以下各项为第一至四轮的未验证记录，除已由 12.5 补充的适用项外继续有效。
+- **Eagle 4.0.0 Build 23（第一至四轮）：** 当时修改了 `js/app.js`、`css/app.css`、`js/continuous-scroll.js` 与版本号，**没有**把那一轮的新运行期文件同步到本机 Eagle，也没有在 Eagle 窗口里验证真实 ZIP 的翻页 / 连续滚动 / 缩放 / 全屏 / 检查器入口。需重启 Eagle 并重测这些流程后再发版；文档不把 v0.6.0 的 Eagle 结果当作 v0.7.0 结果。第五轮已复制文件但同样未在 Eagle 内实测（见上）。
+- **性能调优的设备范围：** 只有本机 Chrome 159 无头 + 20× CPU 节流的 36 页合成书有明显改善；没有实体鼠标 / 触控板、真实 17.68 MiB 漫画、120Hz / 高 DPI、macOS、Linux、其他 Eagle 版本，也没有测 300 页 / 500 MB 真书或整本缓存后的 RSS / 内存压力。第三轮用 8000×12000 与 15000×15000 的合成大页做过 16–80 页的快速翻页 / 连续扫描，没有出现应用错误卡或未捕获异常，但 24 张 8000×12000 页在 20× 下仍有约 179 ms 的帧 / 7 个 longtask；大页会放大 Chromium 的按需重新解码绘制开销，这个问题没有被本轮消除。
+- **渲染边界：** 20× 节流下 400 页全图仍有 79 ms 的帧与长任务，说明仅靠缓存与 JS 热路径不能保证任意机器都“完美流畅”；后续若要稳定覆盖低端机，需要继续研究合成 / 解码 / 绘制预算（本轮未做）。
+- **后台预热时序：** 测试台覆盖了正常预热完成、失败、取消和重新进入；没有测极慢磁盘 / 50,000 页极端书、系统内存收回 / 页面崩溃，也没有测后台预热与真实 Eagle 窗口焦点、隐藏标签页的 timer throttling 交互。**用户报告的“大图 + 快速滚动时仍报错”没有取得报错文本 / 截图，也没有在用户机器的 Eagle Chromium 上复现**；本轮只验证并修掉了确定的重复解码、整页 loading 和瞬时失败永久化路径。若同样的错误仍出现，需要具体错误文案、当时模式、图片像素尺寸 / 文件大小与系统内存，才能区分是 Chromium 解码拒绝、GPU / 渲染进程崩溃还是其他异常。
+- **旧回归套件：** 仓库外 v0.5.0 CDP 的 17 场景 / 5,384 断言本轮没有重跑（其 50% 缩放下限与 6 页 / 10 页保留窗口的断言已不适用于 0.7.0 的新策略）；v0.7.0 的新 50 项检查只覆盖上述流程，不等同于旧套件全部回归。
+
+### 12.5 第五轮：大图压缩预览与原图按钮（2026-12-17，最终口径）
+
+**本轮范围：** 新增纯模块 `js/page-quality.js`；`js/app.js` 接入预览生成、原图按需与两个画质按钮；`index.html` 增加页脚 `#qualityActions` 与脚本；`css/app.css` 增加按钮与窄屏样式；新增 `tests/page-quality.test.js`；`package.json` 的 `test` / `lint:syntax` 清单加入 `js/page-quality.js`。临时 Chrome 测试台与合成素材仍位于被 `.gitignore` 忽略的 `.ptc-perf/`，不进入仓库和 CI。本节沿用 12.2 的环境：Windows 11、Chrome 159.0.8154.59（无头，CDP）、1122×812 / DPR 1；新增合成书为原创几何 / 噪声图，不含私人漫画。
+
+#### 12.5.1 实现与策略
+
+- **纯策略**（`js/page-quality.js`，`PageQualityKit`）：`decodedBytes(width, height) = round(width × height × 4)`；`isPreviewEligible` 为单页估算达到 `32 * 1024 * 1024` 字节（32 MiB）；`previewDimensions` 取最长边 ≤ `1600`、等比缩小、不放大、最小 1 px；`resolveVariant` 在 `allOriginal` / `currentOriginal` / `previewFallback` 或小图时返回 `original`，否则大图返回 `preview`；常量为 `PREVIEW_MAX_EDGE=1600`、`PREVIEW_TRIGGER_BYTES=32 MiB`、`PREVIEW_QUALITY=0.82`。阈值是单页估算解码内存，**不是** ZIP 大小、文件体积或压缩后大小；文中所有 MB 数都是 `宽 × 高 × 4` 估算值，不是实测内存。
+- **预览生成**（`createPreviewBlob`）：优先 `createImageBitmap(blob, { resizeWidth | resizeHeight, resizeQuality: 'high' })` 按目标尺寸解码；不可用或失败时先尝试完整 `createImageBitmap(blob)`，再退到 `new Image()` 完整解码；画到 canvas 后用 `canvas.toBlob('image/webp', 0.82)` 编码。因此生成预览仍需要把原图解码一次（优先缩小目标）；canvas 在 `finally` 中归零，bitmap 调用 `close()`。预览示例（由 `previewDimensions` 计算）：3200×4800 → 1067×1600（约 61.44 MB 估算）；8000×12000 → 1067×1600（约 384 MB 估算）；15000×15000 → 1600×1600（约 900 MB 估算）；1280×1810 仍原图（约 9.27 MB 估算）。
+- **变体、缓存、释放与错误分支**：`state.pageCache` / `state.pagePromises` 保存原始页面；`state.pagePreview` 保存预览条目（Blob、Blob URL、`<img>`）；`state.pageWarm` 保存原图节点；`state.currentOriginalPages`（Set）、`state.allOriginal`、`state.previewFallback` 构成按钮与回退状态。`shouldUseOriginalNow` / `getPreferredDisplayEntry` 选择变体；`warmDisplayPage` 先按策略准备预览或原图；`pruneUnusedOriginals` 在切换后移除不再需要且不可见的 `pageWarm` 原图节点。**审查修复：** 改用 `isOriginalImageVisible` 而不是裸 `isConnected`——只有当前视图真正显示且无错误遮罩的原图才保留；错误面板覆盖、`opacity:0` 或已 detached 的旧图都不算可见，`showPageError` / `showSpreadError` / 单侧重试失败等分支也会 prune。预览、预览 Blob URL 与原始页面 Blob URL 保留到换书 / 刷新 / 关闭 / 失败重试。`resetPageCache` 在换书 / 刷新 / 重开 / 重新读取时清空 `pageWarm`、`pagePreview`、`pageInfo`、`currentOriginalPages`、`allOriginal`、`previewFallback` 并撤销对应 Blob URL。Chromium 仍可能回收可丢弃的已解码像素；结构上移除节点不等于 OS 内存立即下降。
+- **读取错误与重试范围（审查修复）**：只有 `IMAGE_DECODE_FAILED` 属于可自动重试的瞬时错误（`isRetryableDisplayError` / `warmDisplayPageForDemand`）；ZIP 读取、CRC、解压等确定性错误直接返回并显示错误，不作为瞬时解码失败反复重试。`state.pageReadErrors` 在当前 `cacheEpoch` 缓存读取失败，`getPageUrl` 命中后直接拒绝；`discardCachedPage` 与 `resetPageCache` 清理该缓存，用户点重试、换书或刷新才重新读取。`reviewer-probe-retry-count.cjs`（`?fail=2`）：整页按需读取失败页 1 次、连续准备后仍 1 次、点一次连续页内重试后 2 次（旧 6/17/23 次）。
+- **连续模式与画质协调循环（审查修复）**：`warmAllPagesForFeed` 按策略准备整本并预填隐藏槽位；`queueFeedQualityRefresh` / `queueFeedOriginalRestore` 通过 `startFeedQualityLoop` 启动 `refreshFeedQuality` 持续协调循环（不重建列表、不重新置 `feedPreparing`）。`feedQualityOrder(feed, priority)` 先处理 `feedQualityPriority`，再按当前页优先顺序；翻页 / 离开当前原图只把旧页加入 `feedQualityPriority`，不取消正在进行的全书画质任务（`queueFeedOriginalRestore` 在 `feedQualityRunning` 时仅补优先级）；同一槽位在同一期望变体下失败过会记入 `attempted` 防止原地打转，换成另一变体仍会重试；循环结束清理 `feedQualityPriority`、`pruneUnusedOriginals`、`updateQualityUi` 并 toast。`reviewer-probe-stale-human.cjs` / `reviewer-probe-stale-variant.cjs` 复验“全部压缩 → 当前原图 → 跳末页”最终收敛为 6/6 预览、原图节点清空、`scrollTop=8340` 稳定、当前页优先。原图切换失败时保留可读预览。`adoptFeedSlotImage` 复用已解码 `<img>`。
+- **按钮与无障碍**：页脚左侧 `#qualityActions`（`role="group"`、`aria-label="画质与原图"`）含 `#currentOriginalBtn` 与 `#allOriginalBtn`；`updateQualityUi` 维护文字、`aria-pressed`、`disabled`、`title`、`aria-label`（「按钮文字：当前状态 / 原因」，禁用时仍保留原因）与 `data-mode`（`auto` / `current-original` / `all-original`）；`qualityInteractionBlocked` 在 `pageBusy`、`feedPreparing`、双页 `loading` / `retryingSide` 时拦截点击，`updateQualityUi` 在 `busy` **或 `retryingSide >= 0`** 时为两个按钮都设 `disabled=true`（审查修复：此前只禁当前图；`reviewer-probe-retry-buttons.cjs` 复验 `currentDisabled=true`、`allDisabled=true`）。窗口宽度 ≤1000 px 时 CSS 隐藏 `#shortcutHint`；≤860 px 时收紧页脚间距 / 按钮 padding（`.quality-actions` gap 4px、`.quality-btn` padding 7px、`.nav-btn` padding 9px）。`reviewer-probe-layout-extreme.cjs` 在 760×520、页码 `–50000 / 50000`、标签「当前图用压缩图」下测得 quality 宽 179、右缘 191、导航左缘 197.81、间距 6.8px、无重叠、`footerScrollWidth = footerClientWidth = 760`。画质切换不调用 `getPageUrl` 重读；按钮状态不写 `progress.json`，无新增持久化、磁盘写入或网络请求。
+- **审查修复概要**：连续画质协调循环 / 翻页优先级（不再取消全书画质任务）、仅解码错误重试与 `pageReadErrors` 缓存、错误画面 / 不可见旧图的 `pruneUnusedOriginals`、双页单侧重试两按钮都禁用、760×520 五位页码布局、按钮 `aria-label`；逐项复验见 12.5.5。
+
+#### 12.5.2 Node、lint 与既有回归
+
+- `npm test`：**72 / 72 全部通过**（新增 `tests/page-quality.test.js` 6 项；其余 66 项沿用前四轮）。`npm run lint:syntax`：通过，覆盖 **10 个运行期脚本**（新增 `js/page-quality.js`）。`git diff --check`：通过。以上为 2026-12-17 当前工作树实跑结果，未提交。
+- 既有 50 项回归 `verify.cjs` 在 **36 页 1280×1810** 上仍 **50 / 50** 通过；`probe-no-popup.cjs` 在新增的小图 / 大图混合素材上冒烟通过，页面切换正常且未出现 loading 弹窗。第一至四轮的 12.2 / 12.3 记录保持原样。
+- Node 测试只覆盖纯策略，不调用 canvas、DOM、Chrome 或 Eagle；预览生成、按钮交互、布局与性能以下面的临时 CDP 探针为准。
+
+#### 12.5.3 功能探针
+
+合成素材（本机临时生成，属原创合成图）：
+
+| 名称 | 页数 / 尺寸 | 用途 |
+| --- | --- | --- |
+| pages-mixed | 6 页：2 小 1100×1650 + 4 大 3200×4800 | 混合大小图、双页混合组、按钮 / 跳页 / 全部原图 |
+| pages-huge | 6 页 3200×4800 | 全大图、双页 / 连续 / 整页切换 |
+| pages-massive | 24 页 8000×12000 | 连续准备与滚动性能 |
+| pages-giant | 16 页 15000×15000 | 超大页准备与滚动性能 |
+| 既有合成书 | 36 页 1280×1810 | 既有 50 项回归与 `probe-no-popup` |
+
+**`probe-quality.cjs`（pages-mixed，6 页）：35 / 35 通过**。覆盖：小图 1100×1650 仍原图且“当前图为原图”禁用；大图自动显示 1067×1600 预览；按钮文字 / `aria-pressed` / 禁用态；当前原图显示 3200×4800 且保持 146% 缩放与中心锚点；切回预览；切换画质不重读当前页（读取计数不变）；翻页清除当前原图且保留缩放；全部原图覆盖当前页和后续页、小页保持原图、再点恢复自动；双页混合组（小 1100×1650 + 大 3200×4800）小页原图、大页预览，当前原图只升大页、保持 146% 缩放与锚点、可还原；翻组清除当前原图；双页混合组当前原图只需大页。
+
+**`probe-quality-modes.cjs`（pages-huge，6 页全大图）：38 / 38 通过**。覆盖：双页两页均为 1067×1600 预览；当前原图两页都变 3200×4800、保持 146% 缩放与锚点、可还原；全部原图 / 恢复；连续 6 个槽位全部预览、准备显示时 `loaded=6 / errors=0`、不弹翻页遮罩；连续当前原图只升当前槽位（1 原图 + 5 预览）、保持缩放与滚动；离开当前页恢复预览并清除按钮；跳页清除当前原图且新当前页为预览；全部原图 6 个槽位皆原图、位置 / 页不变、无错误；全部还原 6 个预览；切回整页恢复自动预览。
+
+**`probe-quality-edges.cjs`（pages-huge，6 页）：9 / 9 通过**。覆盖：从头开始清除当前原图并回到顶部、保留 146% 缩放；切换首页单开清除当前原图；全部原图跨模式保留到整页 / 连续；连续恢复全部压缩图；连续当前原图切模式清除；重新读取选中项恢复自动预览。该探针补上了 12.5.5 原先未纳入计数的边界。
+
+**补充探针（临时检查，非正式计数）：**
+
+- `probe-quality-memory.cjs`：离开当前原图后 `pageWarm` 中原图节点已移除；连续离开当前原图、或全部原图恢复预览后原图节点清空；原始页面与预览缓存保留。只检查应用层节点与缓存结构，不测 RSS / 进程内存。
+- `probe-quality-fallback.cjs`：把 `canvas.toBlob` 改为前两次返回 `null`（预览生成连续失败 2 次）后，首张自动原图显示（3200×4800）、无错误面板、“当前图为原图”禁用；下一页仍正常显示 1067×1600 预览；回到第 1 页仍用原图。
+- `probe-retry.cjs`：对每个 Blob URL 首次 `decode()` 注入失败（第二次成功）后，大图仍恢复为预览，连续 6 / 6 `loaded`，无未捕获异常；该注入只覆盖瞬时解码失败，不代表持续失败 / 永久失败路径。
+- `reviewer-probe-layout-extreme.cjs` / `reviewer-probe-layout-760.cjs`：760×520 下以页码 `–50000 / 50000`、最长标签「当前图用压缩图」核对页脚：quality 宽 179、右缘 191、导航左缘 197.81、间距 6.8 px、无重叠、无横向溢出（`footerScrollWidth = footerClientWidth = 760`）；常规 760×520 场景也核对快捷提示隐藏、按钮与导航无重叠。临时 `quality-*.png` 截图不进入仓库。
+
+#### 12.5.4 性能对照（24×8000×12000 与 16×15000×15000）
+
+方法同 12.3：80 次 `deltaY=480` 的 CDP `mouseWheel`、页面内 `requestAnimationFrame` 记帧、`PerformanceObserver(longtask)` 记长任务，连续模式在列表显示后滚动；pages 数组循环。**新实现默认显示压缩预览，旧实现默认解码原图，两者输出画质不同，不是同画质对比；以下只说明本功能后的默认路径，不代表所有书 / 机器或 Eagle 性能。**
+
+24 页 8000×12000（1× CPU，同一台机器）：
+
+| 指标 | 旧实现（第一至四轮，默认解码原图） | 新实现（第五轮，默认压缩预览） |
+| --- | --- | --- |
+| 连续准备 | —（该轮未单独记录准备耗时） | 约 4.25 s（`prepMs=4252`） |
+| 准备期间 longtask | — | 19 个，70–80 ms |
+| 首张就绪 / 首张长任务 | — | 约 479 ms / 127 ms |
+| 列表显示后 80 步滚动帧数 | 929–942 | 738 |
+| P95 帧间隔 | 4.3 ms | 4.3 ms |
+| 最大帧间隔 | 175–179 ms | 5.2 ms |
+| >25 ms 的帧 | 19–22 | 0 |
+| 滚动期间 longtask | 7–9 个，合计 1185–1533 ms | 0 |
+
+16 页 15000×15000（1× CPU）：连续准备 **6.55 s**（`prepMs=6548`；13 个长任务，约 150–250 ms，其中首张 877 ms 就绪 / 250 ms 长任务）；显示后 80 步滚动 **739 帧、P95 4.3 ms、最大 4.4 ms、>25 ms 0、longtask 0**。读取 16 次，16 个槽位全部 loaded / 0 error。
+
+20× CPU 节流（24 页 8000×12000）：滚动 597 帧、P95 16.6 ms、最大 20.9 ms、>25 ms 0、longtask 0；但首开 / 翻页会等预览生成，记录到约 110–117 ms ready、单次约 1.2 s 的长任务。这是压力测试，不宣称 20× 下流畅或零等待。
+
+**结论边界：** 就这组合成素材与滚动脚本，第五轮默认路径的滚动热路径明显改善（最大帧、>25 ms 帧与 longtask 显著减少），但准备阶段更久、有 70–250 ms 级长任务，首开 / 20× 下翻页仍会等待；准备不是零成本，不能外推到所有书 / 机器 / 真实漫画。旧实现的 400 页与 36 页结果仍见 12.3，本轮未重跑 400 页套件，不用第五轮数据替换旧记录。
+
+#### 12.5.5 边界探针、审查修复复验与按钮清除覆盖
+
+**补充计数探针：** `probe-quality-edges.cjs`（pages-huge，6 页）**9 / 9 通过**（详见 12.5.3）：从头开始清除当前原图并回到顶部、保留 146% 缩放；切换首页单开清除当前原图；全部原图跨模式保留到整页 / 连续；连续恢复全部压缩图；连续当前原图切模式清除；重新读取选中项恢复自动预览。此前这些重置 / 跨模式边界未单独计数的缺口，现由这 9/9 补充覆盖。探针直接验证了重新读取选中项；换书 / 刷新走同一条 `loadSelectedItem → invalidateReader → resetPageCache` 清理路径，重新打开插件则是新窗口的默认状态。
+
+**审查后复验（临时 reviewer 探针，输出快照 / 断言，非统一通过计数）：**
+
+- **连续画质任务不被翻页取消**（`reviewer-probe-stale-human.cjs`、`reviewer-probe-stale-variant.cjs`）：在“全部原图 → 全部压缩 → 当前原图 → 跳到末页”的在途混合操作下，修复前会出现被窄任务取消后一直停在旧变体的槽位；修复后 `refreshFeedQuality` 持续协调，翻页只把旧页加入 `feedQualityPriority`，不再取消全书画质任务。`reviewer-probe-stale-variant` 在 `t+5.2s` 得到 6 个 `preview:1067`、0 个原图节点、`page=6`，`scrollTop=8340` 全程稳定；`reviewer-probe-stale-human` 在 `t+4.2s` 同样 6/6 预览、0 个原图节点。
+- **重试范围与读取次数**（`reviewer-probe-retry-count.cjs`，`?fail=2`）：只有 `IMAGE_DECODE_FAILED` 会自动重试；永久 CRC / 读取错误直接显示错误文本「这一页没有通过数据校验，图片可能已损坏。」，不被当瞬时解码错误重试。失败页读取次数：整页按需 1 次、连续准备完成后仍 1 次、点一次连续页内重试后 2 次（旧 6 / 17 / 23 次）；其余页各 1 次。
+- **错误画面释放原图**（`reviewer-probe-prune-error.cjs` 的 `?fail=2,3` 整组失败与 `?fail=3` 单侧失败、`reviewer-probe-prune-contain-error.cjs` 整页失败）：错误画面停留时没有 detached 旧原图带 `src`，错误页旧 `pageImage` 的 `src` 已移除；整页失败时 `opacity:0` 的当前节点不被算作可见，整组 / 单侧失败离开时原图节点为 0 connected / 0 with src。
+- **双页单侧重试按钮**（`reviewer-probe-retry-buttons.cjs`）：`retryingSide >= 0` 期间 `currentDisabled=true` 且 `allDisabled=true`，重试完成后恢复；修复前只禁当前图。
+- **760×520 五位页码布局**（`reviewer-probe-layout-extreme.cjs`、`reviewer-probe-layout-760.cjs`）：在 `–50000 / 50000`、最长标签「当前图用压缩图」下 quality 宽 179、quality 右缘 191、nav 左缘 197.81、间距 6.8 px，无重叠、footer / 文档无横向溢出（scrollWidth = clientWidth = 760）；≤860 px CSS 收紧 gap / padding；常规 760×520 场景通过。
+- **无障碍**：两个按钮的 `aria-label` 由 `updateQualityUi` 设为「按钮文字：当前状态 / 原因」，`title` 同步；禁用时仍保留原因（例如当前视图无大图、正在加载 / 重试、全部原图已开启）。已核对 DOM / 无障碍属性，未使用真实读屏软件实测。
+- **加载中槽位按最新画质对齐**（`reviewer-probe-loading-slot-race.cjs`）：连续模式第 1 页重试进入 `is-loading` 时点「全部改为原图」，其余槽位先升为原图；第 1 页加载完成后 `loadFeedPage` 发现采用的仍是旧 `preview` 变体，立即 `requestFeedQualitySync([index])`，最终 6/6 槽位为 `original:3200`，不再永久停在旧变体。`refreshFeedQuality` 主顺序改为单遍 cursor，动态 priority 优先；每 8 个成功槽位让出一次事件循环，避免大书全量切换时每槽一次定时器与重复重扫全书。
+- **重试次数口径**（`reviewer-probe-recovery-counts.cjs`）：仅当前原图、强制原图 `decode()` 始终失败时，共记录 **2 次** `original` 解码尝试（初始 + 1 次自动重试）；预览失败后回退原图路径仍先重试预览一次、再原图一次。`?fail=1` 清除注入后，整页「重试这一页」读取 1→2 次并恢复 `preview:1067`，双页 B 侧重试也恢复 `preview:1067`。
+
+**未逐阶段单列计数的部分：** 各加载阶段（`pageBusy`、`feedPreparing`、双页 `loading`、`retryingSide`）的按钮禁用由 `updateQualityUi` + `qualityInteractionBlocked` 双重保证，其中双页单侧重试两按钮禁用已有专门探针；未逐个阶段单独统计断言。发布前仍需在 Eagle 或独立交互套件中复验这些路径。
+
+#### 12.5.6 局限与未验证
+
+- **Eagle 未实测（运行期文件已复制并核对哈希）：** 第五轮运行期文件 `index.html`、`css/app.css`、`js/app.js`、`js/page-quality.js` 已复制到本机 Eagle 插件目录（`%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`）并逐一核对 SHA-256 与仓库一致（该目录的 `manifest.json` 已是 `0.7.0`）；但**没有在 Eagle 中打开阅读窗口或手工回归**，也没有使用本机真实 Eagle 资源库中的私有漫画做测试。第五轮所有结果来自 Windows 11 上的临时 Chrome 159 无头测试台与合成图；大图压缩预览、两个原图按钮、窄屏布局、WebP 编解码或相关性能**未在 Eagle 中验证**。Eagle 4.0.0 Build 23 的记录仍是 v0.6.0（第 10 节），不能当作 0.7.0 结果。
+- **估算不是实测：** 32 MiB、61.44 MB、384 MB、900 MB 都是 `宽 × 高 × 4` 估算，不是 RSS / 进程内存实测；没有采集 Chrome / Electron 的像素内存、GPU 内存或系统压力数据。`pageWarm` 节点被移除只是应用层释放证据，不保证 OS 内存立刻下降（Chromium 可延迟回收）。
+- **准备成本与长任务：** 生成预览仍解码原图一次；24×8000×12000 准备约 4.25 s、19 个 70–80 ms 长任务；16×15000×15000 准备约 6.55 s、13 个约 150–250 ms 长任务；20× 下单次约 1.2 s 长任务。首次打开 / 切连续 / 翻页可能等待；不承诺任意超大图一定能解码。未测 50,000 页、系统内存压力、页面崩溃、Chrome 后台标签 timer throttling。
+- **画质与编码：** 只验证了 WebP 输出路径与尺寸 / 质量常量，没有做 PSNR / SSIM 或主观画质评测，也不保证 WebP 0.82 对文字、细线、渐变或透明图的效果。未覆盖 EXIF Orientation 5–8 的大图、动画 WebP、极宽 / 极窄比例、带透明通道 / ICC 色彩配置的图片与进度式解码边界。`createImageBitmap` 不可用或按目标尺寸解码失败后回退到完整解码的路径未单独注入测试；`canvas.toBlob` 失败仅通过“前两次返回 null”注入；`probe-retry` 注入每 URL 首次 `decode()` 失败，`reviewer-probe-recovery-counts` 另强制原图 `decode()` 始终失败以核对重试次数（2 次），但未覆盖预览解码持续失败 / 系统级内存拒绝等路径。
+- **原图模式性能：** 第五轮性能记录的是默认压缩预览路径；没有对当前版本「当前图为原图 / 全部改为原图」重新做滚动帧 / 长任务基准，不能把 12.5 的预览滚动数据套用到原图模式。原图模式按原始分辨率解码与绘制，大图（尤其连续模式全部原图）可能翻页等待、滚动掉帧 / 卡顿和内存压力；旧实现默认解码原图的 175–179 ms 最大帧等记录只能作为风险参照，不是当前原图模式的实测。
+- **机器与基线：** 只有本机 Chrome 159 + 1× / 20× CPU 节流 + 合成几何 / 噪声图；没有实体鼠标 / 触控板、真实 29 页漫画、高 DPI / 120Hz、macOS / Linux、其他 Eagle / Chromium 版本，也没有 300 页以上 / 500 MB 真书或长时 RSS 基准。旧实现的 24×8000×12000 帧数 / 最大帧与 longtask 来自其自身记录；两次运行的帧数、滚动距离与素材默认画质不同，不能当作严格同条件基准；P95 两者均约 4.3 ms，改善体现在长帧与长任务。
+- **按钮交互边界：** 760×520 已用 `reviewer-probe-layout-extreme` / `layout-760` 对 `–50000 / 50000`、最长标签与常规场景做 DOM 几何复验（无重叠、无横向溢出），但未做全字号 / 显示缩放 / 逐像素视觉回归；`aria-label` / `aria-pressed` / 禁用态已核对 DOM 属性，未使用真实读屏软件（NVDA / VoiceOver）实测；未穷举极快连续点击、拖拽滚动中切换、触摸设备点击、加载瞬间的点击竞态。未在 Eagle 验证工具栏 / 页脚的真实窗口外观。`reviewer-probe-*` 均为临时探针，不进入仓库 / CI。
+- **版本状态：** 第五轮验证在 v0.7.0 发布前的工作树完成，`manifest.json` / `package.json` 为 `0.7.0`，并于 2026-12-17 作为 `v0.7.0` 发布；正式发布标识见第 13 节。不要将本节 Chrome 合成结果当作 Eagle 实测。
