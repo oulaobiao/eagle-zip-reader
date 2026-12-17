@@ -80,7 +80,7 @@ Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Ins
 
 在 Eagle 中只选中一个 `.zip` 条目，右侧检查器会多出 **ZIP 漫画阅读器** 区域：点击蓝色 **打开阅读器** 按钮，由 Eagle 的插件管理器打开同一个独立窗口插件；如果窗口已经打开，会复用并切回原窗口，再读取当前选中的 ZIP，不会创建第二个阅读窗口。
 
-按钮不可用或提示不受支持时，仍可按 `P` 从插件面板打开，或使用已设置的插件快捷键。这个入口调用 Eagle 内部 IPC，不属于公开 API，升级 Eagle 后可能失效；详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
+按钮不可用、提示不受支持，或点击后窗口没有出现时，仍可按 `P` 从插件面板打开，或使用已设置的插件快捷键。这个入口调用 Eagle 内部 IPC，不属于公开 API，升级 Eagle 后可能失效；详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 
 ### 显示方式
 

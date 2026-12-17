@@ -80,7 +80,7 @@ When the plugin is reopened it starts in **Fit page**, 100%, with First page sin
 
 With exactly one `.zip` item selected in Eagle, the right-side inspector gains a **ZIP 漫画阅读器** section. Click the blue **打开阅读器** (Open reader) button to ask Eagle's plugin manager to open the same standalone reader window plugin. If the window is already open, the existing window is reused and brought back, and the currently selected ZIP is read again; no second reader window is created.
 
-If the button is unavailable or says the entry is unsupported, keep using the plugin panel with `P`, or a plugin shortcut you have configured. This entry calls an internal Eagle IPC channel, not a public API, and may break after an Eagle upgrade. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for details.
+If the button is unavailable, says the entry is unsupported, or the window does not appear after a click, keep using the plugin panel with `P`, or a plugin shortcut you have configured. This entry calls an internal Eagle IPC channel, not a public API, and may break after an Eagle upgrade. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for details.
 
 ### Display modes
 
