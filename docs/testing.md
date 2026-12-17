@@ -245,7 +245,10 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 
 ## 11. v0.6.0 正式发布（2026-12-17）
 
-- 发布：[v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)，Git 标签 `v0.6.0`，manifest / package 版本为 `0.6.0`。
+- 发布：[v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)（release id `485836930`，非 draft / prerelease，API 的 latest 指向它），Git 标签 `v0.6.0`，manifest / package 版本为 `0.6.0`。
+- 标签：附注标签 `v0.6.0`（tag 对象 `d1be99e40cb0d3da3a7e7b62e02ca4b8b5ff4f0d`）解引用到提交 `4937a6de09db0eb7ba025abfa449018700478542`（`docs: record v0.6.0 release package`）。
 - 本地从已提交且干净的 `HEAD`（`b8906e7`，`docs: announce v0.6.0 release`）执行 `npm run package`，生成 `dist/eagle-zip-reader-v0.6.0.zip`：**171,695 字节**，SHA-256 `98ea6178810ecd3d88d5b75b980b0c72a358ca52210abd287405fb69a9c4fc36`。
+- 已将该 ZIP 上传为 Release 资产（asset id `893979662`，state `uploaded`，GitHub 记录的 digest 为 `sha256:98ea6178…`）；从资产的 `browser_download_url` 重新下载并核对，大小与 SHA-256 完全一致。
 - 发布 ZIP 含 19 个文件（含 `js/zip-thumbnail.js`、`js/zoom-control.js`、`inspector.html`、`README.md`、`README.en.md`、`CHANGELOG.md` 等），不含 `docs/`、`tests/` 与 `samples/`；README 与 CHANGELOG 已写明 `v0.6.0` 已发布。
+- CI：GitHub Actions 对发布提交 `4937a6d` 的 [run 49975828449](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49975828449) 在 Node.js 20 / 22 / 24 上运行 `npm test` 与 `npm run lint:syntax`，结论为 success。
 - 该正式版本把此前未发布的检查器入口、ZIP 首图缩略图、10%–400% 缩放与评审修复（取整后的缩放按钮禁用、EXIF 显示方向宽高、旧 `noThumbnail` 清理、入口级失败测试）一起交付。
