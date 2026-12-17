@@ -242,4 +242,10 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 - 没有在 Eagle 中实测新导入 ZIP 的自动缩略图生成、损坏 ZIP / 无首图 ZIP 的缩略图回退、加密或超限归档的缩略图失败表现；这些入口级失败路径（无首图、坏图头、CRC、加密、超限）由 `tests/zip-thumbnail.test.js` 的 Node 单测覆盖。
 - EXIF 方向宽高修正只用 `Image` 桩在 Node 单测覆盖；`Image` 测量分支在真实 Eagle 的非旋转首图上跑通，但没有用带 EXIF Orientation 5–8 的真实旋转 JPEG / WebP 在 Eagle 中核对宽高。`noThumbnail` 清理也只由 Node 单测覆盖，未在真实 Eagle 条目上单独构造旧标记复验。
 - 没有在 macOS 或其他 Eagle 版本验证；没有对 300 页以上或 500 MB 级 ZIP 做性能基准。
-- 没有创建 v0.6.0 标签、Release，也没有运行 `npm run package`（该命令要求已提交且干净的工作区；本轮未提交、未发布）。
+
+## 11. v0.6.0 正式发布（2026-12-17）
+
+- 发布：[v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)，Git 标签 `v0.6.0`，manifest / package 版本为 `0.6.0`。
+- 本地从已提交且干净的 `HEAD`（`b8906e7`，`docs: announce v0.6.0 release`）执行 `npm run package`，生成 `dist/eagle-zip-reader-v0.6.0.zip`：**171,695 字节**，SHA-256 `98ea6178810ecd3d88d5b75b980b0c72a358ca52210abd287405fb69a9c4fc36`。
+- 发布 ZIP 含 19 个文件（含 `js/zip-thumbnail.js`、`js/zoom-control.js`、`inspector.html`、`README.md`、`README.en.md`、`CHANGELOG.md` 等），不含 `docs/`、`tests/` 与 `samples/`；README 与 CHANGELOG 已写明 `v0.6.0` 已发布。
+- 该正式版本把此前未发布的检查器入口、ZIP 首图缩略图、10%–400% 缩放与评审修复（取整后的缩放按钮禁用、EXIF 显示方向宽高、旧 `noThumbnail` 清理、入口级失败测试）一起交付。
