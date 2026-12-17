@@ -3,13 +3,13 @@
 | 项目 | 内容 |
 | --- | --- |
 | 测试日期 | 2026-12-17 |
-| 对应版本 | 0.5.0 |
+| 对应版本 | 0.6.0 |
 | 系统 | Windows 11 专业版，版本 26300 |
 | Eagle | 4.0.0 Build 23（Electron 22.3.7） |
 | 补充测试台 | Chrome 159.0.8154.59（无头，CDP 真实滚轮 / 点击 / 键盘） |
 | Node.js / npm | v24.11.1 / 11.6.2 |
 
-本轮验证分三层：仓库内 **51 项** Node 自动化测试；仓库外的 Chrome CDP 测试台（**17 个场景、5,384 项断言**）；以及 Eagle 4.0.0 Build 23 中的真实窗口检查。Eagle 检查使用了一本真实的 **29 页、17.68 MiB（18,543,708 字节）WebP 漫画**，未采集其内容截图或标题；所有提交的文档截图仍使用仓库自带的原创演示漫画，并由 Chrome 测试台以同一份 HTML / CSS / JS 截取。各层具体范围与未覆盖项见下文。
+v0.6.0 的验证结果见[第 10 节](#10-v060-验证2026-12-17)：仓库内 **63 项** Node 自动化测试全部通过，并在 Eagle 4.0.0 Build 23 中实测了 ZIP 首图缩略图与 10% 缩放下限。第 1–9 节保留 v0.5.0 发布时与检查器入口合入时的原始记录和当时数量，不改写历史：v0.5.0 时的仓库内测试为 **51 项**，仓库外的 Chrome CDP 测试台为 **17 个场景、5,384 项断言**（v0.6.0 未重跑，其中缩放下限的描述属于当时）。v0.5.0 / v0.6.0 的 Eagle 真实检查都使用了一本真实的 **29 页、17.68 MiB（18,543,708 字节）WebP 漫画**，未采集其内容截图或标题；所有提交的文档截图仍使用仓库自带的原创演示漫画，并由 Chrome 测试台以同一份 HTML / CSS / JS 截取。各层具体范围与未覆盖项见下文。
 
 v0.5.0 的重点是新增**双页观看**与**首页单开（首页占双页）**，同时回归整页、连续与缩放。上一版（v0.4.0）的完整测试记录保留在 [v0.4.0 标签的 docs/testing.md](https://github.com/oulaobiao/eagle-zip-reader/blob/v0.4.0/docs/testing.md)。
 
@@ -195,3 +195,51 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 - **打包：** `scripts/package-release.mjs` 的文件清单加入 `inspector.html`（`css/`、`js/` 原本整体打包），并在 `tests/inspector-entry.test.js` 增加对应断言。提交后从干净 `HEAD` 运行 `npm test`（56 项）与 `npm run lint:syntax`（8 个脚本）均通过；从该 `HEAD` 生成的包包含 18 个文件（原 15 个 + `inspector.html`、`css/inspector.css`、`js/inspector-entry.js`）。未把构建产物作为 Release 上传，也未覆盖本机 `dist/` 中的 v0.5.0 发布资产。
 - **CI：** GitHub Actions 运行 [49947196313](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49947196313)（`main` 的 `d7c5cef`）在 Node.js 20 / 22 / 24 全部成功。Node 24 上传的 `eagle-zip-reader-release-zip` workflow artifact（164,019 字节）解包后，内部 `eagle-zip-reader-v0.5.0.zip` 为 165,420 字节、18 个文件，包含 `inspector.html`、`css/inspector.css`、`js/inspector-entry.js`。该 artifact 仍是工作流产物，不是 GitHub Release 资产。
 - **GitHub 与文档：** README 中英文顶部、`docs/inspector-sidebar.md`、CHANGELOG、AGENTS、CONTRIBUTING、GitHub 仓库简介和现有 v0.5.0 Release 说明均明确：右侧检查器入口依赖 Eagle 未公开、官方 Plugin API 文档没有承认的内部 IPC，不是公开 API；只实测 Windows 11 + Eagle 4.0.0 Build 23；升级可能失效或静默无窗口；稳定回退是按 `P`。未改动运行期代码，因此本轮没有重新执行 Eagle 手工验证或 Chrome CDP 套件。
+
+## 10. v0.6.0 验证（2026-12-17）
+
+环境：Windows 11 专业版，版本 26300；Eagle 4.0.0 Build 23（Electron 22.3.7）；Node.js 24.11.1 / npm 11.6.2。本轮新增的是 ZIP 首图缩略图与更低的缩放下限；**没有重跑**仓库外 Chrome CDP 测试台，其第 2 节的 **17 个场景 / 5,384 项断言仍是 v0.5.0 记录**，所有「50% 边界」描述都属于当时。
+
+### 10.1 自动化测试
+
+- `npm test`：**63 项全部通过**。其中 `tests/zoom-control.test.js` 为 9 项，断言改为 10%–400%（包括从 10% 下限向上放大、多步滚轮到下限，以及显示百分比与按钮禁用状态一致）；`tests/zip-thumbnail.test.js` **6 项**，覆盖 manifest / 打包接线、按阅读器自然顺序取首图并写出完全相同的字节（有 `Image` 时优先使用显示方向宽高）、仓库演示 ZIP、无可用图片的归档、无法识别的头 / CRC / 加密 / 超限失败不覆盖已有 `dest`、缺少参数。
+- `npm run lint:syntax`：通过，覆盖 **9 个运行期脚本**（新增 `js/zip-thumbnail.js`）。
+- 这些 Node 测试直接 `require` 真实的 `js/zip-thumbnail.js`、`js/zip-archive.js` 与 `js/image-size.js`，但**不调用 Eagle 的缩略图执行器**，也不覆盖真实 DOM、Eagle API、内部 IPC 或 Eagle 中的滚轮 / 缩放时序。
+
+### 10.2 ZIP 首图缩略图（Eagle 4.0.0 Build 23）
+
+把 v0.6.0 运行期文件（manifest、index、inspector、logo、css、js，含 `js/zip-thumbnail.js`）同步到本机 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，核对 SHA-256 与仓库一致（manifest 为 `0.6.0`，`preview.zip.thumbnail.path` 为 `js/zip-thumbnail.js`，`size` 为 400），完全退出并重新启动 Eagle。对照条目是本机真实资源库中一本 **29 页、18,543,708 字节（约 17.68 MiB）WebP 漫画**的 ZIP；不记录其标题或内容。刷新前条目 `noPreview: true`，`images/<itemId>.info/` 中没有缩略图文件。
+
+通过 Eagle 自己的本地 Web API 触发刷新（没有通过菜单点击）：`POST http://localhost:41595/api/v2/item/refreshThumbnail`，请求体 `{"itemId":"MXPW37Q0RPPGI"}`，返回 `{"status":"success","data":true}`；日志显示 Eagle 的后台队列接收了刷新任务。约 1–2 秒后：
+
+| 检查项 | 实测结果 |
+| --- | --- |
+| Eagle 写入的缩略图 | `images/<itemId>.info/…_thumbnail.png`，**32,664 字节**；文件头为 `RIFF…WEBPVP8X`，尺寸 **400×565**（宽 400、高 565；Eagle 的 `size: 400` 压缩结果） |
+| 条目元数据 | `width: 1280`、`height: 1810`（与 ZIP 第 1 页相同），`palettes` 10 项，`noPreview` 已被移除 |
+| 来源核对 | 用 `ZipArchive` 按阅读器页序读取：29 页、第 1 页 `01.webp`、217,506 字节、`image-size` 解析为 1280×1810；Node 入口对同一 ZIP 写出的 `dest` 与第 1 页字节完全相等 |
+| 画面核对 | 把 Eagle 生成的 400×565 WebP 与缩放后的页面比较，RGB 平均绝对差：第 1 页 **4.84 / 3.59 / 5.23**（0–255），第 2 页 **68.81 / 76.24 / 77.57**，确认缩略图来自第 1 页而非下一页 |
+| 源 ZIP | 文件大小 18,543,708、LastWriteTime 2026-04-22 12:58:12 在刷新前后一致；没有被写入 |
+
+这条路径证明 Eagle 4.0.0 Build 23 会调用 `preview.zip.thumbnail` 的 Node 入口，并沿用 Eagle 自己的缩略图压缩、条目宽高与色板更新流程。修复取整、`noThumbnail` 清理与显示方向宽高后，又同步更新后的运行期文件并再次调用 `refreshThumbnail`：缩略图文件重新写入（32,664 字节），条目仍为 `width: 1280`、`height: 1810`、10 项色板且没有 `noPreview` / `noThumbnail`，说明新的 `Image` 测量分支在真实 Eagle 的缩略图窗口里可以正常走通（该测试页没有 EXIF 旋转）。**没有单独验证**：新导入 ZIP 的自动生成（按 Eagle 实现走同一 `ThumbGenerator.generate`，但本轮只用刷新入口触发过）、通过右键 / 应用菜单点击「刷新缩略图」的 UI 路径、无可用首图 / 损坏 ZIP 在真实 Eagle 中的回退外观、带 EXIF 旋转的真实页面。验证结束后把本轮测试中改变的本地阅读进度恢复为原来的值（第 27 页，0 基索引 26）。
+
+### 10.3 缩放下限 10%（Eagle 4.0.0 Build 23）
+
+在重启后的 Eagle 中，通过右侧检查器的 **打开阅读器** 按钮打开同一 ZIP 的阅读窗口（同时也复核了加入 `preview.zip.thumbnail` 后检查器入口仍然可用）。用 CUA 的无障碍树 `Invoke` 反复点击工具栏 **缩小** 按钮：
+
+| 模式 | 操作 | 结果 |
+| --- | --- | --- |
+| 整页 | 从 100% 连续点击「缩小」直到按钮禁用 | 显示 **10%**；「缩小」按钮变为 disabled；页面约 61×88，位于 1184×900 阅读区中央；点百分比按钮恢复 100% |
+| 双页 | 切到「双页」（100%）后同样点击 | 同样停在 **10%**、按钮禁用；第 27 / 28 页两张图各约 58×85，并排（总宽 116）居中 |
+| 连续 | 切到「连续」准备完成后同样点击 | 同样停在 **10%**、按钮禁用；页面槽宽约 120px；点百分比按钮恢复 100%，随后关闭窗口 |
+
+三种阅读方式共用 `ZoomControlKit` 的同一范围；本轮只验证了 **工具栏 − 按钮**路径，**没有在 Eagle 中重新验证 Ctrl + 滚轮**（v0.5.0 记录里 Eagle 内的 Ctrl + 滚轮也未验证），也没有重跑真实 Chrome 输入的 10% 锚点 / 滚轮回归。按钮逻辑与 10% 边界的计算由 `tests/zoom-control.test.js` 覆盖。
+
+**取整修复后复验：** 同步更新后的 `js/app.js` / `js/zoom-control.js` 并重新打开阅读窗口，从 100% 用无障碍树 `Invoke` 连续点击「缩小」**24 次**；此时界面显示 **10%**，同时「缩小」按钮已是 disabled（修复前显示 10% 时仍可再点一次，25 次后才禁用）。随后点击百分比按钮恢复 100% 并关闭窗口。该判断由 `ZoomControlKit.isAtZoomLimit` 与新增单测覆盖。
+
+### 10.4 未做 / 未覆盖
+
+- 没有重跑仓库外的 Chrome CDP 测试台；v0.6.0 的 10% 缩放（尤其双页 / 连续的指针锚点、窗口变化）和真实滚轮 / 触控板未由 Chromium 真实输入管线回归。
+- 没有在 Eagle 中实测新导入 ZIP 的自动缩略图生成、损坏 ZIP / 无首图 ZIP 的缩略图回退、加密或超限归档的缩略图失败表现；这些入口级失败路径（无首图、坏图头、CRC、加密、超限）由 `tests/zip-thumbnail.test.js` 的 Node 单测覆盖。
+- EXIF 方向宽高修正只用 `Image` 桩在 Node 单测覆盖；`Image` 测量分支在真实 Eagle 的非旋转首图上跑通，但没有用带 EXIF Orientation 5–8 的真实旋转 JPEG / WebP 在 Eagle 中核对宽高。`noThumbnail` 清理也只由 Node 单测覆盖，未在真实 Eagle 条目上单独构造旧标记复验。
+- 没有在 macOS 或其他 Eagle 版本验证；没有对 300 页以上或 500 MB 级 ZIP 做性能基准。
+- 没有创建 v0.6.0 标签、Release，也没有运行 `npm run package`（该命令要求已提交且干净的工作区；本轮未提交、未发布）。

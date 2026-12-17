@@ -1,6 +1,6 @@
 {
     "id": "ee55106f-0f1e-4119-9b6b-9b2cfa2b6fb2",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "platform": "all",
     "arch": "all",
     "name": "ZIP 漫画阅读器",
@@ -22,6 +22,10 @@
     },
     "preview": {
         "zip": {
+            "thumbnail": {
+                "path": "js/zip-thumbnail.js",
+                "size": 400
+            },
             "inspector": {
                 "path": "inspector.html",
                 "height": 104,

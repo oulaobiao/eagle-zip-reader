@@ -9,7 +9,7 @@ body:
       value: |
         Thanks for sharing an idea. Please describe the problem before the solution.
 
-        Scope reminder: this is a local, read-only, offline ZIP comic reader that runs as an Eagle window plugin, with Fit page, Double page (including First page single), and Continuous modes. Features that need a server, accounts, or modifying the Eagle library are usually out of scope. See the [README](https://github.com/oulaobiao/eagle-zip-reader#readme) for current limitations. / 说明：本项目是本地、只读、离线的 ZIP 漫画阅读器，以 Eagle 窗口插件运行，支持整页、双页（含首页单开）与连续模式；依赖服务器、账号或修改 Eagle 资源库的功能通常不在范围内，当前限制见 README。
+        Scope reminder: this is a local, offline ZIP comic reader that runs as an Eagle window plugin, with Fit page, Double page (including First page single), Continuous modes, and first-page ZIP thumbnails. The source ZIP stays read-only; features that need a server, accounts, or changing Eagle files / item metadata beyond the documented thumbnail hook are usually out of scope. See the [README](https://github.com/oulaobiao/eagle-zip-reader#readme) for current limitations. / 说明：本项目是本地、离线的 ZIP 漫画阅读器，以 Eagle 窗口插件运行，支持整页、双页（含首页单开）、连续模式与 ZIP 首图缩略图；源 ZIP 始终只读，依赖服务器、账号，或超出已记录的缩略图挂钩去修改 Eagle 文件 / 条目元数据的功能通常不在范围内，当前限制见 README。
 
         For a bug, use the bug report template. For a security issue, do not open a public issue — follow the [security policy](https://github.com/oulaobiao/eagle-zip-reader/security/policy). / 如为 Bug 请使用问题反馈模板；安全问题请勿公开提交，请按安全政策私下报告。
 
@@ -45,6 +45,7 @@ body:
         - "Page turning and navigation / 翻页与导航"
         - "Reading modes and double-page layout / 阅读方式与双页布局"
         - "ZIP parsing and image formats / ZIP 解析与图片格式"
+        - "ZIP thumbnails and format extension / ZIP 缩略图与格式扩展"
         - "Display, fullscreen, and layout / 显示、全屏与布局"
         - "Reading progress / 阅读进度"
         - "Installation and documentation / 安装与文档"

@@ -6,8 +6,8 @@
 | 项目 | 内容 |
 | --- | --- |
 | 位置 | `main`（当前主线） |
-| 基线 | v0.5.0（`d47c852`）之上的检查器入口改动；原有窗口入口与阅读器核心未改 |
-| 形态 | 当前主线功能，实验性；版本号仍为 `0.5.0`，未升版、未创建标签或发布 Release |
+| 基线 | v0.5.0（`d47c852`）之上的检查器入口改动；原有窗口入口与阅读器核心未改；已包含在 `0.6.0` |
+| 形态 | 当前主线功能，实验性；`0.6.0` 已包含本入口，但尚未创建 v0.6.0 标签或发布 Release |
 | 已验证环境 | Windows 11、Eagle 4.0.0 Build 23、Electron 22.3.7、Node.js 24.11.1 |
 
 自 2026-12-17 起，右侧检查器入口已并入 `main` 并成为当前主线：在原有窗口插件之外，为 ZIP 条目增加一个**右侧检查器入口**。选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后由 Eagle 的插件管理器打开现有的独立阅读窗口。阅读器核心、阅读模式、缓存、进度与界面均未重写。后续只在 `main` 维护。
@@ -77,7 +77,7 @@
 
 ## 安装
 
-当前 `main` 已含检查器入口，但**尚未发版**；`manifest.json` / `package.json` 仍为 `0.5.0`。现有 v0.5.0 Release、标签和 ZIP 都早于合入，**不含**检查器入口。请从 `main` 源码安装：
+当前 `main` 已含检查器入口；`manifest.json` / `package.json` 为 `0.6.0`，但尚未创建 v0.6.0 标签或 Release。现有 v0.5.0 Release、标签和 ZIP 都早于合入，**不含**检查器入口（也不含 0.6.0 的 ZIP 缩略图）。请从 `main` 源码安装：
 
 1. 获取 `main` 源码，例如：
 
@@ -101,7 +101,7 @@
 - 在由按钮打开的阅读窗口里按 `F`，窗口从 2560×1392 进入 2560×1440 全屏，再按 `F` 恢复；全屏能力与原窗口插件一致。
 - 对照验证：检查器页面里的 `window.open('index.html', '_blank')` 返回 `null`，没有产生窗口；因此没有采用这条路线。
 
-自动化：在 Node.js 24.11.1 下运行 `npm test`，**56 项全部通过**（原有 51 项 + 5 项检查器入口测试）；`npm run lint:syntax` 通过（8 个前端脚本）。没有重跑仓库外的 Chrome CDP 测试台，也没有重做全部阅读器交互回归；v0.5.0 的原有验证记录仍在 [docs/testing.md](testing.md)。新增测试覆盖 `requestOpen` 的参数与失败分支，以及 manifest、CSP、文件接线和打包清单；不覆盖真实 Eagle webview 的 DOM 或内部 IPC 行为，后者只做了上述本机实测。
+自动化：检查器入口最初在 v0.5.0 时以 **56 项**通过（原有 51 项 + 5 项检查器入口测试），`npm run lint:syntax` 覆盖当时的 8 个脚本；该轮没有重跑仓库外的 Chrome CDP 测试台，也没有重做全部阅读器交互回归。`0.6.0` 加入 ZIP 缩略图后，当前 `npm test` 为 **63 项**通过（含 5 项检查器入口测试与 6 项缩略图入口测试），`lint:syntax` 覆盖 9 个脚本；并在加入 `preview.zip.thumbnail`、完全重启 Eagle 后，再次用「打开阅读器」按钮成功打开阅读窗口（见 [testing.md](testing.md) 第 10 节）。检查器测试覆盖 `requestOpen` 的参数与失败分支、CSP、文件接线和打包清单；不覆盖真实 Eagle webview 的 DOM 或内部 IPC 行为，后者只做了本机实测。
 
 ## 维护约定
 
@@ -109,4 +109,4 @@
 - 修改 `manifest.json`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js` 或打包清单时，保持窗口入口与检查器入口并存，并重新检查 `preview.zip.inspector`、CSP、测试清单与 `scripts/package-release.mjs` 的 `inspector.html`。
 - 升级 Eagle 或计划发版前，必须按上面的步骤重测按钮能否打开 / 复用窗口，并检查回退提示。检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时会显示错误；内部监听被移除或改名时可能静默无窗口，应按 `P` 回退。若 Eagle 官方以后提供受支持的公开接口，优先迁移；若内部通道损坏，必须先修复或明确降级并同步更新 README、本文件、仓库说明与 Release 说明。
 - README 顶部、本文件与 GitHub 仓库说明必须继续明确：**该入口依赖未公开、官方文档没有承认的内部 IPC，不是公开 API；只在 Windows / Eagle 4.0.0 Build 23 上验证；升级可能失效；`P` 是稳定回退。** 不要把它描述为 Eagle 官方支持的公开接口。
-- 当前不升 `manifest.json` / `package.json` 的 `0.5.0` 版本号，不创建标签，不发布新 Release。现有 v0.5.0 Release 与标签指向合入前的提交 `cfed913`，**不含检查器入口**；不要把当前 `main` 的构建产物当作已发布的 v0.5.0 Release 资产。下一次正式发版需由维护者明确决定版本号，并同步更新 CHANGELOG、打包产物和 Release 说明。
+- `manifest.json` / `package.json` 当前为 `0.6.0`，已包含检查器入口与 ZIP 缩略图；尚未创建 v0.6.0 标签或发布 Release。现有 v0.5.0 Release 与标签指向合入前的提交 `cfed913`，**不含检查器入口**；不要把当前 `main` 的构建产物当作已发布的 v0.5.0 Release 资产。下一次正式发版需由维护者明确决定并操作，同时重测按钮、确认 `P` 回退，并同步更新 CHANGELOG、打包产物和 Release 说明。

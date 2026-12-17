@@ -10,6 +10,7 @@
         applyStepZoom,
         clampZoom,
         formatZoomPercent,
+        isAtZoomLimit,
         DEFAULT_OPTIONS: ZOOM_OPTIONS
     } = window.ZoomControlKit;
     const {
@@ -284,8 +285,8 @@
             : '当前缩放 ' + percent + '，点击重置为 100%');
         els.zoomResetBtn.classList.toggle('is-modified', !atDefault);
         els.zoomResetBtn.disabled = !hasPages || atDefault;
-        els.zoomOutBtn.disabled = !hasPages || state.zoom <= ZOOM_OPTIONS.min + 0.0000001;
-        els.zoomInBtn.disabled = !hasPages || state.zoom >= ZOOM_OPTIONS.max - 0.0000001;
+        els.zoomOutBtn.disabled = !hasPages || isAtZoomLimit(state.zoom, -1);
+        els.zoomInBtn.disabled = !hasPages || isAtZoomLimit(state.zoom, 1);
     }
 
     // 「连续」模式沿用内部的 fit='width' 标识：页面基准宽度仍按阅读区宽度适配，

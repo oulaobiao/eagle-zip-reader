@@ -9,8 +9,8 @@
     'use strict';
 
     const DEFAULT_OPTIONS = Object.freeze({
-        // 允许的缩放范围：50%–400%。
-        min: 0.5,
+        // 允许的缩放范围：10%–400%。
+        min: 0.1,
         max: 4,
         // 每累计 100px 滚动量，倍率乘以（或除以）该值；一次 wheel 事件最多折算 100px。
         step: 1.1,
@@ -107,12 +107,28 @@
         return Math.round(clampZoom(zoom, options) * 100) + '%';
     }
 
+    /**
+     * 工具栏 − / + 是否已到对应的显示极限。
+     * 以界面显示的整数百分比为准：倍率可能因连续乘除而略高于 0.1
+     * （例如 0.101526 显示为 10%），此时不应还能再点一次“缩小”。
+     */
+    function isAtZoomLimit(zoom, direction, options) {
+        const cfg = resolveOptions(options);
+        const amount = Number(direction);
+        if (!Number.isFinite(amount) || amount === 0) return false;
+        const currentPercent = Math.round(clampZoom(zoom, cfg) * 100);
+        return amount < 0
+            ? currentPercent <= Math.round(cfg.min * 100)
+            : currentPercent >= Math.round(cfg.max * 100);
+    }
+
     const kit = {
         applyWheelZoom,
         applyStepZoom,
         normalizeWheelPixels,
         clampZoom,
         formatZoomPercent,
+        isAtZoomLimit,
         DEFAULT_OPTIONS
     };
 
