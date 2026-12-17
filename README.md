@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-[![版本](https://img.shields.io/badge/version-v0.6.0-blue.svg)](https://github.com/oulaobiao/eagle-zip-reader/releases)
+[![版本](https://img.shields.io/badge/version-v0.6.0-blue.svg)](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)
 [![许可证: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Eagle 4.0+](https://img.shields.io/badge/Eagle-4.0%2B-4a90d9.svg)](#安装)
 [![Windows 实测](https://img.shields.io/badge/tested%20on-Windows%20%C2%B7%20Eagle%204.0.0%20Build%2023-0078d4.svg)](#安装)
@@ -10,13 +10,13 @@
 
 在 Eagle 中选中一个 `.zip` 漫画，从插件面板或右侧检查器打开独立阅读窗口，直接阅读——无需手动解压，也不会把图片逐张导入 Eagle。一切都在本机完成：只读、离线、不发起网络请求。
 
-当前版本号：**v0.6.0**（2026-12-17），采用 [MIT 许可证](LICENSE)。GitHub 上最近一次正式发布仍是 [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0)，它**早于右侧检查器入口与 ZIP 首图缩略图**；`0.6.0` 尚未创建标签或 Release。项目基于 [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) 构建，已在 **Eagle 4.0.0 Build 23（Windows）** 实际验证；macOS 与其他 Eagle 版本尚未验证。插件在 Eagle 插件面板中显示为 **ZIP 漫画阅读器**。
+当前版本号：**v0.6.0**（2026-12-17），采用 [MIT 许可证](LICENSE)。最近一次正式发布为 [v0.6.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)，包含 ZIP 首图缩略图、10%–400% 缩放与右侧检查器入口。项目基于 [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) 构建，已在 **Eagle 4.0.0 Build 23（Windows）** 实际验证；macOS 与其他 Eagle 版本尚未验证。插件在 Eagle 插件面板中显示为 **ZIP 漫画阅读器**。
 
 > [!WARNING]
 > **当前主线的右侧检查器「打开阅读器」按钮依赖 Eagle 未公开的内部 IPC，不是官方公开接口。** 按钮调用 `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`。`open-plugin`、`parentID` 以及检查器页面可用的 `ipcRenderer` 来自对 Eagle 4.0.0 Build 23 实现的研究；**截至 2026-12-17，[Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/)没有记载、也没有承认这个接口**，更没有兼容性承诺。已测 **Windows 11 + Eagle 4.0.0 Build 23（Electron 22.3.7）**；macOS 与其他 Eagle 版本未测。Eagle 升级后它可能报错、失效，或在内部监听被移除 / 改名后**静默无窗口**。此时请按 `P` 从插件面板打开，或使用自设插件快捷键。只用公开路线时，在检查器里调用 `window.open('index.html', '_blank')` 实测返回 `null`、无法打开窗口。实现、风险与回退见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 
 > [!IMPORTANT]
-> **版本状态：** `manifest.json` / `package.json` 为 `0.6.0`，包含右侧检查器入口与 ZIP 首图缩略图；尚未为 `0.6.0` 创建标签或 Release。最近一次正式发布 [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0) 的 ZIP **不含**检查器入口和缩略图功能；要使用它们，请从 `main` 源码安装（见[安装](#安装)）。当前只维护 `main` 主线。
+> **v0.6.0 已发布。** `manifest.json` / `package.json` 与 [v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0) 一致，包含右侧检查器入口与 ZIP 首图缩略图；[v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0) 及更早的 Release **不含**这两项。当前只维护 `main` 主线。
 
 ![ZIP 漫画阅读器：整页模式阅读原创演示漫画《安静灯塔》](docs/screenshots/fit-page.png)
 
@@ -54,7 +54,7 @@
 
 ## 安装
 
-**`0.6.0` 尚未创建标签或 Release。** 当前 `main` 的 `manifest.json` / `package.json` 为 `0.6.0`，包含右侧检查器入口与 ZIP 首图缩略图；最近一次正式发布 v0.5.0 的 ZIP 产生于这两项之前，**不含**检查器入口和缩略图功能。请按下面的步骤从 `main` 源码安装；升级 Eagle 后也请重新确认检查器入口（详见[主线检查器入口说明](docs/inspector-sidebar.md)）。
+**v0.6.0 已发布。** 可直接从 [v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0) 下载 `eagle-zip-reader-v0.6.0.zip`（解压后把 `eagle-zip-reader` 文件夹放进 Eagle 的 Plugins 目录并重启 Eagle），或按下面的步骤从 `main` 源码安装。升级 Eagle 后也请重新确认检查器入口（详见[主线检查器入口说明](docs/inspector-sidebar.md)）。
 
 **环境要求：** Eagle 4.0 或更新版本（插件系统自 [Eagle 4.0](https://cn.eagle.cool/support/article/how-to-use-the-eagle-40-plugin-system) 引入）；已在 Eagle 中导入一个 `.zip` 漫画资源。当前仅验证了 Windows 上的 Eagle 4.0.0 Build 23，其他 Eagle 版本与平台尚未实测。
 
@@ -67,7 +67,7 @@
 5. 重新启动 Eagle。
 6. 在 Eagle 中选中一个 `.zip` 漫画条目：可以按 `P` 打开插件面板并点击 **ZIP 漫画阅读器**，也可以在右侧检查器点击 **打开阅读器**。首次打开显示第 1 页，之后会恢复到上次阅读的页面。新导入的 ZIP 应显示首图缩略图；已有 ZIP 需要按[ZIP 缩略图](#zip-缩略图)执行一次「刷新缩略图」。
 
-Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Installed on My Computer?](https://cn.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer)（2026-12-16 查阅）。Eagle 的 [How to install plugins?](https://cn.eagle.cool/support/article/how-to-install-plugins) 介绍的是通过内置插件中心安装；当前 `main` 的 `0.6.0` 尚未创建 Release，以源码手动安装（v0.5.0 Release ZIP 是历史包），不在 Eagle 插件中心分发。
+Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Installed on My Computer?](https://cn.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer)（2026-12-16 查阅）。Eagle 的 [How to install plugins?](https://cn.eagle.cool/support/article/how-to-install-plugins) 介绍的是通过内置插件中心安装；当前 `v0.6.0` 不在 Eagle 插件中心分发，可以从 GitHub Release 或 `main` 源码手动安装。
 
 **更新：** 完全退出 Eagle，用新版本中的 `eagle-zip-reader` 文件夹替换 Plugins 目录里的旧文件夹，再启动 Eagle。
 

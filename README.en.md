@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-v0.6.0-blue.svg)](https://github.com/oulaobiao/eagle-zip-reader/releases)
+[![Version](https://img.shields.io/badge/version-v0.6.0-blue.svg)](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Eagle 4.0+](https://img.shields.io/badge/Eagle-4.0%2B-4a90d9.svg)](#installation)
 [![Tested on Windows](https://img.shields.io/badge/tested%20on-Windows%20%C2%B7%20Eagle%204.0.0%20Build%2023-0078d4.svg)](#installation)
@@ -10,13 +10,13 @@
 
 Select a `.zip` comic in Eagle and open a standalone reading window from the plugin panel or the right-side inspector. Read it directly — no manual extraction and no importing images into Eagle one by one. The local-first design keeps your archives on your machine: the reader is read-only, works offline, and makes no network requests.
 
-Current version number: **v0.6.0** (2026-12-17), licensed under [MIT](LICENSE). The latest formal release on GitHub is still [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0), which **predates the right-side inspector entry and ZIP first-page thumbnails**; `0.6.0` has no tag or Release yet. Built on the [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) and verified with **Eagle 4.0.0 Build 23 on Windows**. macOS and other Eagle versions have not been verified yet. In Eagle's plugin panel the plugin is listed as **ZIP 漫画阅读器** (ZIP Comic Reader).
+Current version number: **v0.6.0** (2026-12-17), licensed under [MIT](LICENSE). The latest formal release is [v0.6.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0), which includes ZIP first-page thumbnails, zoom from 10% to 400%, and the right-side inspector entry. Built on the [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) and verified with **Eagle 4.0.0 Build 23 on Windows**. macOS and other Eagle versions have not been verified yet. In Eagle's plugin panel the plugin is listed as **ZIP 漫画阅读器** (ZIP Comic Reader).
 
 > [!WARNING]
 > **The "Open reader" button in the current mainline's right-side inspector relies on an undocumented Eagle internal IPC channel — not an official public API.** The button calls `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`. The `open-plugin` channel, `parentID`, and the `ipcRenderer` available to the inspector page come from studying the Eagle 4.0.0 Build 23 implementation; **as of 2026-12-17, the [Eagle Plugin API documentation](https://developer.eagle.cool/plugin-api/) neither documents nor endorses this interface**, and there is no compatibility promise. It has been tested on **Windows 11 with Eagle 4.0.0 Build 23 (Electron 22.3.7)** only; macOS and other Eagle versions are untested. An Eagle update may make it error, stop working, or **silently do nothing** if the internal listener is removed or renamed. In that case, press `P` to open the plugin panel or use a configured plugin shortcut. The public-only route, `window.open('index.html', '_blank')` in the inspector, returned `null` in testing and did not open a window. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for the implementation, risks, and fallback.
 
 > [!IMPORTANT]
-> **Version status:** `manifest.json` / `package.json` are `0.6.0` and include the right-side inspector entry and ZIP first-page thumbnails; no `0.6.0` tag or Release has been created yet. The latest formal release, [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0), **does not contain** the inspector entry or thumbnail feature. To use them, install from the `main` source (see [Installation](#installation)). `main` is now the only maintained mainline.
+> **v0.6.0 is released.** `manifest.json` / `package.json` match the [v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0), which includes the right-side inspector entry and ZIP first-page thumbnails; [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0) and earlier Releases **do not contain** either feature. `main` is now the only maintained mainline.
 
 ![Eagle ZIP Comic Reader in Fit page mode, reading the original demo comic "The Quiet Lighthouse"](docs/screenshots/fit-page.png)
 
@@ -54,7 +54,7 @@ See [ZIP thumbnails](#zip-thumbnails), [Display modes](#display-modes), [Zoom](#
 
 ## Installation
 
-**`0.6.0` has no tag or Release yet.** Current `main`'s `manifest.json` / `package.json` are `0.6.0` and include the right-side inspector entry and ZIP first-page thumbnails; the latest formal release, v0.5.0, **does not include** either. Install from the `main` source as below, and re-check the inspector entry after upgrading Eagle (see [the mainline notes](docs/inspector-sidebar.md), Chinese).
+**v0.6.0 is released.** Download `eagle-zip-reader-v0.6.0.zip` directly from the [v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0) (unzip it, put the `eagle-zip-reader` folder into Eagle's Plugins directory, and restart Eagle), or install from the `main` source as below. Re-check the inspector entry after upgrading Eagle (see [the mainline notes](docs/inspector-sidebar.md), Chinese).
 
 **Requirements:** Eagle 4.0 or newer (the plugin system was introduced in [Eagle 4.0](https://en.eagle.cool/support/article/how-to-use-the-eagle-40-plugin-system)) and a `.zip` comic imported into an Eagle library. The reader is verified with Eagle 4.0.0 Build 23 on Windows; other Eagle versions and platforms are untested.
 
@@ -67,7 +67,7 @@ See [ZIP thumbnails](#zip-thumbnails), [Display modes](#display-modes), [Zoom](#
 5. Start Eagle.
 6. In Eagle, select a `.zip` comic item: either press `P` and click **ZIP 漫画阅读器** (ZIP Comic Reader), or click **Open reader** in the right-side inspector. The reader opens on the page you last read, or on page 1 the first time. A newly imported ZIP should show its first-page thumbnail; for an existing ZIP, run **Refresh Thumbnail** once as described under [ZIP thumbnails](#zip-thumbnails).
 
-The Plugins directory locations come from Eagle's official support article [Where Are Eagle Plugins Installed on My Computer?](https://en.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer) (checked 2026-12-16). Eagle's [How to install plugins?](https://en.eagle.cool/support/article/how-to-install-plugins) documents installation through the built-in Plugin Center. Current `main`'s `0.6.0` has no Release yet and is installed manually from source (the v0.5.0 Release ZIP is a historical package); it is not distributed through Eagle's Plugin Center.
+The Plugins directory locations come from Eagle's official support article [Where Are Eagle Plugins Installed on My Computer?](https://en.eagle.cool/support/article/where-are-eagle-plugins-installed-on-my-computer) (checked 2026-12-16). Eagle's [How to install plugins?](https://en.eagle.cool/support/article/how-to-install-plugins) documents installation through the built-in Plugin Center. `v0.6.0` is not distributed through Eagle's Plugin Center; install it manually from the GitHub Release or the `main` source.
 
 **Updating:** fully quit Eagle, replace the old `eagle-zip-reader` folder in the Plugins directory with the new release's folder, and start Eagle again.
 

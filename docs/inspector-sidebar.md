@@ -7,7 +7,7 @@
 | --- | --- |
 | 位置 | `main`（当前主线） |
 | 基线 | v0.5.0（`d47c852`）之上的检查器入口改动；原有窗口入口与阅读器核心未改；已包含在 `0.6.0` |
-| 形态 | 当前主线功能，实验性；`0.6.0` 已包含本入口，但尚未创建 v0.6.0 标签或发布 Release |
+| 形态 | 当前主线功能，实验性；`0.6.0` 已发布并包含本入口 |
 | 已验证环境 | Windows 11、Eagle 4.0.0 Build 23、Electron 22.3.7、Node.js 24.11.1 |
 
 自 2026-12-17 起，右侧检查器入口已并入 `main` 并成为当前主线：在原有窗口插件之外，为 ZIP 条目增加一个**右侧检查器入口**。选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后由 Eagle 的插件管理器打开现有的独立阅读窗口。阅读器核心、阅读模式、缓存、进度与界面均未重写。后续只在 `main` 维护。
@@ -77,7 +77,7 @@
 
 ## 安装
 
-当前 `main` 已含检查器入口；`manifest.json` / `package.json` 为 `0.6.0`，但尚未创建 v0.6.0 标签或 Release。现有 v0.5.0 Release、标签和 ZIP 都早于合入，**不含**检查器入口（也不含 0.6.0 的 ZIP 缩略图）。请从 `main` 源码安装：
+当前 `main` 已含检查器入口；`manifest.json` / `package.json` 为 `0.6.0`，已发布 [v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0)。现有 v0.5.0 Release、标签和 ZIP 都早于合入，**不含**检查器入口（也不含 0.6.0 的 ZIP 缩略图）。可以从 v0.6.0 Release ZIP 安装，或从 `main` 源码安装：
 
 1. 获取 `main` 源码，例如：
 
@@ -109,4 +109,4 @@
 - 修改 `manifest.json`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js` 或打包清单时，保持窗口入口与检查器入口并存，并重新检查 `preview.zip.inspector`、CSP、测试清单与 `scripts/package-release.mjs` 的 `inspector.html`。
 - 升级 Eagle 或计划发版前，必须按上面的步骤重测按钮能否打开 / 复用窗口，并检查回退提示。检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时会显示错误；内部监听被移除或改名时可能静默无窗口，应按 `P` 回退。若 Eagle 官方以后提供受支持的公开接口，优先迁移；若内部通道损坏，必须先修复或明确降级并同步更新 README、本文件、仓库说明与 Release 说明。
 - README 顶部、本文件与 GitHub 仓库说明必须继续明确：**该入口依赖未公开、官方文档没有承认的内部 IPC，不是公开 API；只在 Windows / Eagle 4.0.0 Build 23 上验证；升级可能失效；`P` 是稳定回退。** 不要把它描述为 Eagle 官方支持的公开接口。
-- `manifest.json` / `package.json` 当前为 `0.6.0`，已包含检查器入口与 ZIP 缩略图；尚未创建 v0.6.0 标签或发布 Release。现有 v0.5.0 Release 与标签指向合入前的提交 `cfed913`，**不含检查器入口**；不要把当前 `main` 的构建产物当作已发布的 v0.5.0 Release 资产。下一次正式发版需由维护者明确决定并操作，同时重测按钮、确认 `P` 回退，并同步更新 CHANGELOG、打包产物和 Release 说明。
+- `manifest.json` / `package.json` 当前为 `0.6.0`，已发布并包含检查器入口与 ZIP 缩略图。现有 v0.5.0 Release 与标签指向合入前的提交 `cfed913`，**不含检查器入口**；不要把当前 `main` 的构建产物当作已发布的 v0.5.0 Release 资产。下一次正式发版需由维护者明确决定并操作，同时重测按钮、确认 `P` 回退，并同步更新 CHANGELOG、打包产物和 Release 说明。

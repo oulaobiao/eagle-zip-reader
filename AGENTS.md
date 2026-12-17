@@ -80,7 +80,7 @@
 1. 运行 `npm test` 和 `npm run lint:syntax`（Node.js 20+；不需要也不要擅自 `npm install`）。CI 在 Node 20 / 22 / 24 上重复这两项。行为变化要补确定性的离线测试；不要删改失败用例来让测试变绿。
 2. 当前 63 项 Node 测试覆盖六个阅读纯模块、检查器入口的桥接 / 清单 / 打包接线，以及 ZIP 缩略图入口（页序选择、写入字节、失败路径与 manifest 接线），不覆盖真实 DOM、Eagle API、内部 IPC 或真实滚轮 / 缩放时序。仓库外的 Chrome CDP 测试台和 Eagle 手工验证记录在 [docs/testing.md](docs/testing.md)，测试台不在仓库里，CI 也不运行它。没有在 Eagle 中做过的事写“未实测”，不要说“Eagle 已验证”；只说执行过的测试和范围。
 3. 涉及界面 / Eagle 流程的改动，在临时或自己的 Eagle 库中用允许使用的 ZIP 实测，并记录 Eagle 版本、系统与验证项。不要使用或上传私有漫画内容。产品 / 测试文档中的测试数量与断言数多处手写，新增或修改测试后要同步检查 README 两份、CONTRIBUTING 与测试记录，别让数字自相矛盾。
-4. 用户可见变化要同步更新 [README.md](README.md)、[README.en.md](README.en.md)，并按需要更新 [CHANGELOG.md](CHANGELOG.md) 与测试记录。文档、注释、issue 模板和界面文案遵守原有语言与安全约束；界面目前只提供简体中文。对检查器入口、打包清单、版本 / 发布状态或 GitHub 说明的改动，必须保持 README 顶部及 [docs/inspector-sidebar.md](docs/inspector-sidebar.md) 中“未公开内部 IPC、官方文档未承认、尚未发版”的警告准确：当前版本号为 `0.6.0`，但没有为它创建标签或 GitHub Release；升级 Eagle 或发版前要重测按钮并确认 `P` 回退。
+4. 用户可见变化要同步更新 [README.md](README.md)、[README.en.md](README.en.md)，并按需要更新 [CHANGELOG.md](CHANGELOG.md) 与测试记录。文档、注释、issue 模板和界面文案遵守原有语言与安全约束；界面目前只提供简体中文。对检查器入口、打包清单、版本 / 发布状态或 GitHub 说明的改动，必须保持 README 顶部及 [docs/inspector-sidebar.md](docs/inspector-sidebar.md) 中“未公开内部 IPC、官方文档未承认、实验性”的警告准确：当前版本 `0.6.0` 已发布；升级 Eagle 或发版前仍要重测按钮并确认 `P` 回退。
 5. 版本号需在 `manifest.json` 与 `package.json` 中一致。除非维护者明确要求，不要升版本、提交、推送、打标签或发布。`npm run package` 只从**已提交且工作区干净**的 `HEAD` 用 `git archive` 生成 `dist/eagle-zip-reader-v<version>.zip`，且只包含清单、HTML、logo、CSS、JS、两份 README、许可证和 CHANGELOG；不要手改 `dist/`，不要把它当源码。普通的代码 / 文档改动不需要重新打包。
 
 完成时向维护者说明：改了哪些文件、保留 / 破坏了哪些行为、实际跑过的测试、手工验证了什么、还有什么未验证。不要把“测试通过”扩写成超出其覆盖范围的结论。

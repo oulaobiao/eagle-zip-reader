@@ -6,7 +6,7 @@ All notable changes to Eagle ZIP Comic Reader are documented here. The format fo
 
 ## [0.6.0] - 2026-12-17
 
-Adds **ZIP thumbnails taken from the first page**, widens the zoom range to **10%–400%**, and includes the previously unreleased right-side inspector entry. The version in `manifest.json` and `package.json` is `0.6.0`; no `v0.6.0` tag or GitHub Release was created as part of these changes.
+Adds **ZIP thumbnails taken from the first page**, widens the zoom range to **10%–400%**, and includes the previously unreleased right-side inspector entry. Released as `v0.6.0` on 2026-12-17: see the [v0.6.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.6.0).
 
 ### Added
 
