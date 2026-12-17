@@ -41,7 +41,7 @@ test('requestOpen reports a throwing sendTo call without propagating', () => {
     assert.deepEqual(requestOpen(ipcRenderer, 42, 'plugin-id'), { ok: false, reason: 'SEND_FAILED' });
 });
 
-test('manifest keeps the window entry and wires the ZIP inspector entry', () => {
+test('manifest keeps the window entry, wires the ZIP inspector entry, and packages it', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
     assert.equal(manifest.main.url, 'index.html');
     assert.ok(manifest.preview && manifest.preview.zip && manifest.preview.zip.inspector);
@@ -56,4 +56,6 @@ test('manifest keeps the window entry and wires the ZIP inspector entry', () => 
     assert.match(html, /http-equiv="Content-Security-Policy"/);
     assert.match(html, /id="openReaderBtn"/);
     assert.match(html, /src="js\/inspector-entry\.js"/);
+    const packager = fs.readFileSync(path.join(root, 'scripts', 'package-release.mjs'), 'utf8');
+    assert.match(packager, /['"]inspector\.html['"]/);
 });

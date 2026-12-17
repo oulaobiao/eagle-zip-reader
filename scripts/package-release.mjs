@@ -39,6 +39,7 @@ mkdirSync(distDir, { recursive: true });
 const files = [
     'manifest.json',
     'index.html',
+    'inspector.html',
     'logo.png',
     'css',
     'js',
