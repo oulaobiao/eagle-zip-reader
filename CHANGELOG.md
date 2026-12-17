@@ -6,11 +6,11 @@ All notable changes to Eagle ZIP Comic Reader are documented here. The format fo
 
 ## [Unreleased] — inspector sidebar adopted as mainline (2026-12-17)
 
-The former `variant/inspector-sidebar` (Plan B) has been merged into `main` and is now the maintained mainline. This does not bump the manifest / package version (`0.5.0`) or create a tag or Release; the existing v0.5.0 Release predates this work and does not contain the inspector entry.
+The right-side inspector entry has been integrated into the maintained `main` mainline. This does not bump the manifest / package version (`0.5.0`) or create a tag or Release; the existing v0.5.0 Release predates this work and does not contain the inspector entry.
 
 ### Added
 
-- **Right-side inspector entry (formerly Plan B; now mainline, experimental):** selecting a single ZIP now shows an **打开阅读器** button in Eagle's right-side inspector. It asks Eagle's plugin manager to open the existing standalone window plugin, or reuse that window and re-read the current selection when it is already open.
+- **Right-side inspector entry (mainline, experimental):** selecting a single ZIP now shows an **打开阅读器** button in Eagle's right-side inspector. It asks Eagle's plugin manager to open the existing standalone window plugin, or reuse that window and re-read the current selection when it is already open.
 - `manifest.json` now declares `preview.zip.inspector` alongside the existing `main` window entry. The new `inspector.html`, `css/inspector.css`, and `js/inspector-entry.js` add the compact, theme-aware entry UI and a testable `requestOpen` helper.
 - **Five new tests** (`tests/inspector-entry.test.js`) cover the internal open request's success / missing-IPC / missing-ID / throwing branches and the manifest / CSP / script / packaging wiring. The Node suite is now **56 tests**; syntax lint covers eight front-end scripts.
 - `scripts/package-release.mjs` now includes `inspector.html`, so packaged builds contain the full inspector entry alongside `css/inspector.css` and `js/inspector-entry.js`.
@@ -18,7 +18,7 @@ The former `variant/inspector-sidebar` (Plan B) has been merged into `main` and 
 
 ### Changed
 
-- Merged the former `variant/inspector-sidebar` branch into `main` (merge commit `64c6d13`). `main` is now the single mainline; the old variant branch was retired and deleted after the merge. The original window entry and the reading implementation are unchanged.
+- Integrated the inspector sidebar entry into `main` (merge commit `64c6d13`). The original window entry and the reading implementation are unchanged.
 - README top banners, the GitHub repository description, and the existing v0.5.0 Release note now warn that the inspector entry depends on an undocumented Eagle internal IPC channel and is not an official public API.
 
 ### Important limitation — undocumented internal IPC, not an official API

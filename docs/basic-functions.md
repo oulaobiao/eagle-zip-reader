@@ -5,9 +5,9 @@
 | 文档版本 | v0.5（v0.5.0 实现基线） |
 | 日期 | 2026-12-17 |
 | 工作名 | ZIP 漫画阅读器（Eagle 插件清单中的名称） |
-| 实现状态 | v0.5.0 已实现；当前 `main` 已并入原 B 方案（右侧检查器入口，实验性）。使用说明见 [README](../README.md)，测试记录见 [testing.md](testing.md) |
+| 实现状态 | v0.5.0 已实现；当前 `main` 包含右侧检查器入口（实验性）。使用说明见 [README](../README.md)，测试记录见 [testing.md](testing.md) |
 
-> **当前主线增量（原 B 方案）：** 自 2026-12-17 起，原 `variant/inspector-sidebar` 已并入 `main` 并成为主线。保留下面的 v0.5.0 基线与窗口插件入口，另在 Eagle 右侧检查器为单个 ZIP 增加 **打开阅读器** 按钮；它通过未公开、官方 Plugin API 文档没有记载或认可的内部 IPC 复用现有窗口插件，不改变阅读器本体。该入口是实验性功能，只实测 Windows 11 + Eagle 4.0.0 Build 23，升级 Eagle 后可能失效或静默无窗口，稳定回退是按 `P`。风险、实现与实测见 [inspector-sidebar.md](inspector-sidebar.md)。
+> **当前主线增量：** 自 2026-12-17 起，右侧检查器入口已并入 `main` 并成为主线。保留下面的 v0.5.0 基线与窗口插件入口，另在 Eagle 右侧检查器为单个 ZIP 增加 **打开阅读器** 按钮；它通过未公开、官方 Plugin API 文档没有记载或认可的内部 IPC 复用现有窗口插件，不改变阅读器本体。该入口是实验性功能，只实测 Windows 11 + Eagle 4.0.0 Build 23，升级 Eagle 后可能失效或静默无窗口，稳定回退是按 `P`。风险、实现与实测见 [inspector-sidebar.md](inspector-sidebar.md)。
 
 ## 1. 产品定义
 

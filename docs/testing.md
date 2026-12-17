@@ -13,7 +13,7 @@
 
 v0.5.0 的重点是新增**双页观看**与**首页单开（首页占双页）**，同时回归整页、连续与缩放。上一版（v0.4.0）的完整测试记录保留在 [v0.4.0 标签的 docs/testing.md](https://github.com/oulaobiao/eagle-zip-reader/blob/v0.4.0/docs/testing.md)。
 
-原 B 方案（`variant/inspector-sidebar`）已并入 `main` 并成为当前主线；右侧检查器入口的验证见第 8 节，合并与仓库状态记录见第 9 节。第 1–7 节保留 v0.5.0 正式发布时的原始记录与测试数量，不改写历史结果。
+右侧检查器入口已并入 `main` 并成为当前主线；其验证见第 8 节，整合与仓库状态记录见第 9 节。第 1–7 节保留 v0.5.0 正式发布时的原始记录与测试数量，不改写历史结果。
 
 ## 1. 自动化测试
 
@@ -170,11 +170,11 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 - **标签：** 附注标签 `v0.5.0`（tag 对象 `144a208f4b3f5d60fd1ed9fd022209be68872729`，message「v0.5.0 — 双页观看与首页单开」）解引用到 `cfed91362a06ad8175e3a41cf6b9c8bb53bc9532`；本地、远端与 Release 指向同一提交。发布后仅更新 `docs/testing.md` 的文档提交不改变运行期文件、标签或 Release 资产。
 - **本机 Eagle 同步：** `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local` 的 11 个运行期文件与本提交 SHA-256 全部一致，manifest 为 `0.5.0`；真实 29 页验证后的最终状态见第 3 节。
 
-## 8. 主线：右侧检查器入口（原 B 方案，2026-12-17）
+## 8. 主线：右侧检查器入口（2026-12-17）
 
 环境：Windows 11；Eagle 4.0.0 Build 23（Electron 22.3.7）；Node.js 24.11.1。实现、为什么内部 IPC 不是官方公开接口与风险见 [docs/inspector-sidebar.md](inspector-sidebar.md)。
 
-验证方式：把原 `variant/inspector-sidebar`（现并入 `main`）的运行期文件（manifest、index、inspector、logo、css、js）同步到本机 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重新启动 Eagle；在本机真实资源库中选中一本 29 页的 ZIP 漫画，使用 CUA 窗口级点击按钮、读取无障碍树与窗口列表。没有把该真实漫画的标题或内容写入仓库。
+验证方式：把检查器入口的运行期文件（manifest、index、inspector、logo、css、js）同步到本机 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重新启动 Eagle；在本机真实资源库中选中一本 29 页的 ZIP 漫画，使用 CUA 窗口级点击按钮、读取无障碍树与窗口列表。没有把该真实漫画的标题或内容写入仓库。
 
 | 编号 | 操作 | 实际结果 |
 | --- | --- | --- |
@@ -188,9 +188,9 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 
 本轮没有重跑仓库外的 Chrome CDP 测试台，也没有重做全部阅读器交互回归；合入的检查器入口未改动 `index.html`、`css/app.css`、`js/app.js` 与六个阅读纯模块，第 1–7 节仍是 v0.5.0 的验证基线。只在当前 Windows / Eagle 4.0.0 Build 23 上验证；macOS、其他 Eagle 版本没有测。当前主线中的右侧入口依赖未公开、官方 Plugin API 文档没有记载或认可的内部通道；升级 Eagle 后需要按 V-01、V-02 重新确认，若点击后无窗口而界面已提示“已请求”，直接按 `P` 回退。
 
-## 9. B 方案并入主线（2026-12-17）
+## 9. 检查器入口并入主线（2026-12-17）
 
-- **合并：** `variant/inspector-sidebar`（`353560a`）以 `--no-ff` 并入 `main`，合并提交 `64c6d13`；原 `main` 基线为 `d47c852`。并入后 `main` 为唯一主线；GitHub 远端与本地旧 B 分支均已删除，本地旧 worktree 已移除，相关提交保留在 `main` 历史中。
+- **整合：** 检查器入口的提交（`ccf604c`、`353560a`）通过合并提交 `64c6d13` 并入 `main`，原 `main` 基线为 `d47c852`。`main` 是当前唯一主线，后续改动直接进入 `main`。
 - **运行期：** 合入保留原有 `main` 窗口入口与阅读器代码，新增 `preview.zip.inspector`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js`；阅读器未改动。版本号仍为 `0.5.0`，未升版、未创建新标签或 Release；现有 `v0.5.0` 标签和 Release 仍指向 `cfed913`，不含检查器入口。
 - **打包：** `scripts/package-release.mjs` 的文件清单加入 `inspector.html`（`css/`、`js/` 原本整体打包），并在 `tests/inspector-entry.test.js` 增加对应断言。提交后从干净 `HEAD` 运行 `npm test`（56 项）与 `npm run lint:syntax`（8 个脚本）均通过；从该 `HEAD` 生成的包包含 18 个文件（原 15 个 + `inspector.html`、`css/inspector.css`、`js/inspector-entry.js`）。未把构建产物作为 Release 上传，也未覆盖本机 `dist/` 中的 v0.5.0 发布资产。
 - **CI：** GitHub Actions 运行 [49947196313](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49947196313)（`main` 的 `d7c5cef`）在 Node.js 20 / 22 / 24 全部成功。Node 24 上传的 `eagle-zip-reader-release-zip` workflow artifact（164,019 字节）解包后，内部 `eagle-zip-reader-v0.5.0.zip` 为 165,420 字节、18 个文件，包含 `inspector.html`、`css/inspector.css`、`js/inspector-entry.js`。该 artifact 仍是工作流产物，不是 GitHub Release 资产。

@@ -17,7 +17,7 @@ This file is the entry point for AI coding agents working in this repository. Re
 ## Project shape
 
 - This is an Eagle window plugin: select a ZIP item in Eagle and it opens a standalone reading window. There is no backend, account system, or telemetry.
-- Current `main` (the former Plan B branch `variant/inspector-sidebar`, merged on 2026-12-17 and now the only mainline): alongside the window entry, it adds an **Open reader** button to the right-side inspector. It reuses the existing window plugin through an undocumented internal Eagle IPC channel (`ipcRenderer.sendTo(parentID, 'open-plugin', id)`). That channel is **not in Eagle's official Plugin API documentation and is not endorsed by Eagle**; it is not a public interface. It has been tested only on Windows 11 with Eagle 4.0.0 Build 23 and may break or silently fail after an Eagle upgrade; see [docs/inspector-sidebar.md](docs/inspector-sidebar.md).
+- Current `main` is the only mainline: alongside the window entry, it adds an **Open reader** button to the right-side inspector. It reuses the existing window plugin through an undocumented internal Eagle IPC channel (`ipcRenderer.sendTo(parentID, 'open-plugin', id)`). That channel is **not in Eagle's official Plugin API documentation and is not endorsed by Eagle**; it is not a public interface. It has been tested only on Windows 11 with Eagle 4.0.0 Build 23 and may break or silently fail after an Eagle upgrade; see [docs/inspector-sidebar.md](docs/inspector-sidebar.md).
 - The browser side uses classic scripts with no module bundling and has zero third-party runtime dependencies; Node.js 20+ is used only for tests and packaging. Do not introduce a bundler, transpiler, or runtime dependency without approval.
 - [index.html](index.html) loads six pure-logic modules in order, then `js/app.js`. All six modules use an IIFE to expose their API as `window.<Name>Kit` and also set `module.exports` under Node; `js/app.js` is an IIFE that runs directly. When adding a module, you must also update the HTML `<script>` order, `tests/`, and the `test` and `lint:syntax` scripts in [package.json](package.json) (both are handwritten file lists, not globs).
 - [inspector.html](inspector.html) loads only `js/inspector-entry.js`. That script relies on the inspector environment's injected `window.parentID` and Node integration to reuse the window plugin through Eagle's internal `open-plugin` channel; do not load it in `index.html` or make the reader depend on it.
@@ -32,11 +32,11 @@ This file is the entry point for AI coding agents working in this repository. Re
 | [js/wheel-turn-gate.js](js/wheel-turn-gate.js) | Ordinary-wheel and trackpad page-turn decisions for Fit page / Double page; does not access the DOM |
 | [js/zoom-control.js](js/zoom-control.js) | Zoom multipliers, steps, and the 50%–400% limits for Ctrl / Cmd + wheel and buttons |
 | [css/app.css](css/app.css) | Themes, the three reading modes, placeholders, and scroll geometry; some dimensions are coupled to JavaScript measurement and anchor calculations |
-| [inspector.html](inspector.html) | New in the current mainline (formerly Plan B): right-side inspector entry and messaging (with CSP) |
-| [css/inspector.css](css/inspector.css) | New in the current mainline (formerly Plan B): inspector-entry styles |
-| [js/inspector-entry.js](js/inspector-entry.js) | New in the current mainline (formerly Plan B): inspector button, internal IPC open request, and failure messages; `requestOpen` is directly `require`-able by Node tests |
+| [inspector.html](inspector.html) | New in the current mainline: right-side inspector entry and messaging (with CSP) |
+| [css/inspector.css](css/inspector.css) | New in the current mainline: inspector-entry styles |
+| [js/inspector-entry.js](js/inspector-entry.js) | New in the current mainline: inspector button, internal IPC open request, and failure messages; `requestOpen` is directly `require`-able by Node tests |
 | [tests/](tests/) | One `*.test.js` for each of the six reading pure modules, plus `inspector-entry.test.js`; tests use Node's built-in test runner and `require` |
-| [docs/inspector-sidebar.md](docs/inspector-sidebar.md) | Current mainline inspector entry (formerly Plan B): implementation, undocumented internal-IPC risks, installation, and local Eagle verification |
+| [docs/inspector-sidebar.md](docs/inspector-sidebar.md) | Current mainline inspector entry: implementation, undocumented internal-IPC risks, installation, and local Eagle verification |
 | [scripts/package-release.mjs](scripts/package-release.mjs) | Build the Release ZIP from the committed `HEAD` |
 
 When adding parsing, pairing, geometry, or state-decision logic, put it in a pure module under `js/` with tests. Keep DOM, Eagle API, persistence, and the flows that wire the modules together in `js/app.js`. Pure modules must not access `document`, `window.eagle`, or the real filesystem directly.

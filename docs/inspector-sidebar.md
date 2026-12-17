@@ -1,4 +1,4 @@
-# 主线：右侧检查器入口（原 B 方案）
+# 主线：右侧检查器入口
 
 > [!WARNING]
 > **这个按钮依赖 Eagle 未公开、官方文档没有承认的内部 IPC，不是公开 Plugin API。** 它只验证过 Windows 11 上的 Eagle 4.0.0 Build 23（Electron 22.3.7）；Eagle 更新后可能失效，甚至在 `sendTo` 调用成功时静默无窗口。稳定回退是按 `P` 打开插件面板，或使用自设插件快捷键。详见下文。
@@ -6,12 +6,11 @@
 | 项目 | 内容 |
 | --- | --- |
 | 位置 | `main`（当前主线） |
-| 来源 | 原 `variant/inspector-sidebar`（B 方案），2026-12-17 经合并提交 `64c6d13` 并入 `main`；旧分支已删除 |
 | 基线 | v0.5.0（`d47c852`）之上的检查器入口改动；原有窗口入口与阅读器核心未改 |
 | 形态 | 当前主线功能，实验性；版本号仍为 `0.5.0`，未升版、未创建标签或发布 Release |
 | 已验证环境 | Windows 11、Eagle 4.0.0 Build 23、Electron 22.3.7、Node.js 24.11.1 |
 
-自 2026-12-17 起，原 B 方案已并入 `main` 并成为当前主线：在原有窗口插件之外，为 ZIP 条目增加一个**右侧检查器入口**。选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后由 Eagle 的插件管理器打开现有的独立阅读窗口。阅读器核心、阅读模式、缓存、进度与界面均未重写。后续只在 `main` 维护，不再保留独立的 B 变种维护线。
+自 2026-12-17 起，右侧检查器入口已并入 `main` 并成为当前主线：在原有窗口插件之外，为 ZIP 条目增加一个**右侧检查器入口**。选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后由 Eagle 的插件管理器打开现有的独立阅读窗口。阅读器核心、阅读模式、缓存、进度与界面均未重写。后续只在 `main` 维护。
 
 ## 官方文档没有承认：这是内部 IPC，不是公开 API
 
@@ -86,7 +85,7 @@
    git clone https://github.com/oulaobiao/eagle-zip-reader.git eagle-zip-reader
    ```
 
-   也可以下载 GitHub 上 `main` 的源码压缩包。原 `variant/inspector-sidebar` 已并入 `main`，不需要再切换分支。
+   也可以下载 GitHub 上 `main` 的源码压缩包。
 
 2. 完全退出 Eagle（包括托盘 / 菜单栏图标）。
 3. 在 Eagle 的 Plugins 目录中准备一个插件文件夹，并复制以下运行期内容：`manifest.json`、`index.html`、`inspector.html`、`logo.png`、`css/`、`js/`。也可以把整个主线工作树当作插件目录；不要把项目多套一层父文件夹。
@@ -94,7 +93,7 @@
 
 ## 验证记录（2026-12-17）
 
-实际把原 B 方案（现并入 `main`）的运行期文件同步到本机 Eagle 4.0.0 Build 23 的 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重启 Eagle 后检查：
+实际把检查器入口的运行期文件同步到本机 Eagle 4.0.0 Build 23 的 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重启 Eagle 后检查：
 
 - 选中单个 ZIP 后，右侧检查器出现 **ZIP 漫画阅读器** 区域、状态文案与可用的 **打开阅读器** 按钮。
 - 点击按钮打开了标题为 **ZIP 漫画阅读器** 的原有窗口插件；界面显示当前 ZIP 的 29 页和当前保存页，页码、上一页 / 下一页等原控件可用。
@@ -106,7 +105,7 @@
 
 ## 维护约定
 
-- `main` 是唯一主线；原 `variant/inspector-sidebar` 已合并并删除，不再另开变种分支维护。阅读器、检查器入口、文档与打包改动都直接进入 `main`。
+- `main` 是唯一主线；阅读器、检查器入口、文档与打包改动都直接进入 `main`。
 - 修改 `manifest.json`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js` 或打包清单时，保持窗口入口与检查器入口并存，并重新检查 `preview.zip.inspector`、CSP、测试清单与 `scripts/package-release.mjs` 的 `inspector.html`。
 - 升级 Eagle 或计划发版前，必须按上面的步骤重测按钮能否打开 / 复用窗口，并检查回退提示。检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时会显示错误；内部监听被移除或改名时可能静默无窗口，应按 `P` 回退。若 Eagle 官方以后提供受支持的公开接口，优先迁移；若内部通道损坏，必须先修复或明确降级并同步更新 README、本文件、仓库说明与 Release 说明。
 - README 顶部、本文件与 GitHub 仓库说明必须继续明确：**该入口依赖未公开、官方文档没有承认的内部 IPC，不是公开 API；只在 Windows / Eagle 4.0.0 Build 23 上验证；升级可能失效；`P` 是稳定回退。** 不要把它描述为 Eagle 官方支持的公开接口。

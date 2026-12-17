@@ -13,10 +13,10 @@ Select a `.zip` comic in Eagle and open a standalone reading window from the plu
 Current version number: **v0.5.0** (2026-12-17), licensed under [MIT](LICENSE). The latest formal release is [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0), which **predates the right-side inspector entry**; `main` has not bumped the version or published a new Release. Built on the [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) and verified with **Eagle 4.0.0 Build 23 on Windows**. macOS and other Eagle versions have not been verified yet. In Eagle's plugin panel the plugin is listed as **ZIP 漫画阅读器** (ZIP Comic Reader).
 
 > [!WARNING]
-> **Current `main` now includes the "Open reader" button from the former Plan B variant (`variant/inspector-sidebar`), and it relies on an undocumented Eagle internal IPC channel — not an official public API.** The button calls `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`. The `open-plugin` channel, `parentID`, and the `ipcRenderer` available to the inspector page come from studying the Eagle 4.0.0 Build 23 implementation; **as of 2026-12-17, the [Eagle Plugin API documentation](https://developer.eagle.cool/plugin-api/) neither documents nor endorses this interface**, and there is no compatibility promise. It has been tested on **Windows 11 with Eagle 4.0.0 Build 23 (Electron 22.3.7)** only; macOS and other Eagle versions are untested. An Eagle update may make it error, stop working, or **silently do nothing** if the internal listener is removed or renamed. In that case, press `P` to open the plugin panel or use a configured plugin shortcut. The public-only route, `window.open('index.html', '_blank')` in the inspector, returned `null` in testing and did not open a window. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for the implementation, risks, and fallback.
+> **The "Open reader" button in the current mainline's right-side inspector relies on an undocumented Eagle internal IPC channel — not an official public API.** The button calls `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`. The `open-plugin` channel, `parentID`, and the `ipcRenderer` available to the inspector page come from studying the Eagle 4.0.0 Build 23 implementation; **as of 2026-12-17, the [Eagle Plugin API documentation](https://developer.eagle.cool/plugin-api/) neither documents nor endorses this interface**, and there is no compatibility promise. It has been tested on **Windows 11 with Eagle 4.0.0 Build 23 (Electron 22.3.7)** only; macOS and other Eagle versions are untested. An Eagle update may make it error, stop working, or **silently do nothing** if the internal listener is removed or renamed. In that case, press `P` to open the plugin panel or use a configured plugin shortcut. The public-only route, `window.open('index.html', '_blank')` in the inspector, returned `null` in testing and did not open a window. See [docs/inspector-sidebar.md](docs/inspector-sidebar.md) (Chinese) for the implementation, risks, and fallback.
 
 > [!IMPORTANT]
-> **The inspector entry is not released yet:** `manifest.json` / `package.json` remain `0.5.0`. The existing v0.5.0 Release, tag, and ZIP all predate the Plan B merge and **do not contain** the inspector entry. To use it, install from the `main` source (see [Installation](#installation)). The former `variant/inspector-sidebar` has been merged into `main` (the old branch has been deleted); `main` is now the only mainline.
+> **The inspector entry is not released yet:** `manifest.json` / `package.json` remain `0.5.0`. The existing v0.5.0 Release, tag, and ZIP all predate the inspector entry's integration into `main` and **do not contain** the inspector entry. To use it, install from the `main` source (see [Installation](#installation)). `main` is now the only maintained mainline.
 
 ![Eagle ZIP Comic Reader in Fit page mode, reading the original demo comic "The Quiet Lighthouse"](docs/screenshots/fit-page.png)
 
@@ -42,7 +42,7 @@ See [Display modes](#display-modes), [Zoom](#zoom), and [Wheel scrolling and pag
 ## Features
 
 - Opens the single `.zip` item currently selected in Eagle in a standalone reader window.
-- **Right-side inspector entry (current mainline, formerly Plan B; experimental):** with a single ZIP selected, the inspector on the right shows an **Open reader** button. It opens the existing standalone reader window; if that window is already open it reuses it and re-reads the current selection. This entry depends on an undocumented Eagle internal IPC channel that is not in the official Plugin API documentation, not a public API, and may stop working after an Eagle upgrade; see [the mainline notes](docs/inspector-sidebar.md) (Chinese).
+- **Right-side inspector entry (current mainline, experimental):** with a single ZIP selected, the inspector on the right shows an **Open reader** button. It opens the existing standalone reader window; if that window is already open it reuses it and re-reads the current selection. This entry depends on an undocumented Eagle internal IPC channel that is not in the official Plugin API documentation, not a public API, and may stop working after an Eagle upgrade; see [the mainline notes](docs/inspector-sidebar.md) (Chinese).
 - Recursively finds JPG, JPEG, PNG, and WebP images in nested folders, sorts them naturally by relative path, and ignores `__MACOSX/`, `._*`, directories, and non-image files. UTF-8 and legacy GBK filenames are handled.
 - Three reading modes: **Fit page** (default: one page at a time, wheel page turning), **Double page** (two pages side by side, turning by group), and **Continuous** (stacked seamlessly at window width, native scrolling).
 - **Double-page viewing and First page single** (new in v0.5.0): Double page shows two pages at once, fully fitted at 100%; **First page single** gives page 1 a whole spread by itself, with pages paired from page 2. Group turning, page ranges, progress and error retry are all handled by group.
@@ -82,7 +82,7 @@ After opening the reader, use the toolbar to switch between **Fit page** / **Dou
 
 When the plugin is reopened it starts in **Fit page**, 100%, with First page single off. After you choose **Double page** or **Continuous**, later reading, refreshing the current book, or switching books within the same window session keeps that reading mode (and the Double page First page single state) until you switch back to Fit page or reopen the plugin. Zoom resets according to the [Zoom](#zoom) rules.
 
-### Right-side inspector entry (current mainline, formerly Plan B, experimental)
+### Right-side inspector entry (current mainline, experimental)
 
 With exactly one `.zip` item selected in Eagle, the right-side inspector gains a **ZIP 漫画阅读器** section. Click the blue **打开阅读器** (Open reader) button to ask Eagle's plugin manager to open the same standalone reader window plugin. If the window is already open, the existing window is reused and brought back, and the currently selected ZIP is read again; no second reader window is created.
 
@@ -265,11 +265,11 @@ This round added two kinds of supplementary checks on Windows / Eagle 4.0.0 Buil
 | --- | --- |
 | [`manifest.json`](manifest.json) | Eagle plugin manifest (window entry + ZIP inspector entry) |
 | [`index.html`](index.html) | Reader window markup, icons, and Content-Security-Policy |
-| [`inspector.html`](inspector.html) | New in the current mainline (formerly Plan B): right-side inspector entry and messages (Content-Security-Policy) |
+| [`inspector.html`](inspector.html) | New in the current mainline: right-side inspector entry and messages (Content-Security-Policy) |
 | [`css/app.css`](css/app.css) | Dark / light interface, double-page spread, continuous strip, and in-page placeholder styles |
-| [`css/inspector.css`](css/inspector.css) | New in the current mainline (formerly Plan B): inspector-entry styles |
+| [`css/inspector.css`](css/inspector.css) | New in the current mainline: inspector-entry styles |
 | [`js/app.js`](js/app.js) | Window interaction, Fit page / Double page / Continuous reading, preloading, zoom, fullscreen, progress saving |
-| [`js/inspector-entry.js`](js/inspector-entry.js) | New in the current mainline (formerly Plan B): inspector button, internal IPC open request, and failure messages |
+| [`js/inspector-entry.js`](js/inspector-entry.js) | New in the current mainline: inspector button, internal IPC open request, and failure messages |
 | [`js/spread-layout.js`](js/spread-layout.js) | Double-page pairing, First page single, group membership, and double-page size calculation (pure logic) |
 | [`js/continuous-scroll.js`](js/continuous-scroll.js) | Continuous-scroll geometry, current page, visible range, and preload window (pure logic) |
 | [`js/image-size.js`](js/image-size.js) | Read width / height from PNG / JPEG / WebP file headers (pure logic) |
@@ -285,7 +285,7 @@ This round added two kinds of supplementary checks on Windows / Eagle 4.0.0 Buil
 | [`tests/inspector-entry.test.js`](tests/inspector-entry.test.js) | Inspector open-request and manifest wiring tests |
 | [`docs/basic-functions.md`](docs/basic-functions.md) | Product requirements and acceptance baseline (Chinese) |
 | [`docs/testing.md`](docs/testing.md) | Test environment, cases, and uncovered items (Chinese) |
-| [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md) | Mainline inspector entry: implementation, undocumented internal-IPC risks, installation, and verification record (formerly Plan B; Chinese) |
+| [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md) | Mainline inspector entry: implementation, undocumented internal-IPC risks, installation, and verification record (Chinese) |
 | [`docs/screenshots/`](docs/screenshots/) | Interface screenshots using the original demo comic |
 | [`samples/`](samples/README.md) | Original demo comic, generator script, and notes |
 | [`scripts/package-release.mjs`](scripts/package-release.mjs) | Build the release ZIP from the committed HEAD |

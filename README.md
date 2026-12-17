@@ -13,10 +13,10 @@
 当前版本号：**v0.5.0**（2026-12-17），采用 [MIT 许可证](LICENSE)。最近一次正式发布是 [v0.5.0](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.5.0)，**早于右侧检查器入口的合入**；当前 `main` 尚未升版、也未发布新 Release。项目基于 [Eagle Plugin API](https://developer.eagle.cool/plugin-api/) 构建，已在 **Eagle 4.0.0 Build 23（Windows）** 实际验证；macOS 与其他 Eagle 版本尚未验证。插件在 Eagle 插件面板中显示为 **ZIP 漫画阅读器**。
 
 > [!WARNING]
-> **当前主线已并入原 B 方案（`variant/inspector-sidebar`）的右侧检查器「打开阅读器」按钮；它依赖 Eagle 未公开的内部 IPC，不是官方公开接口。** 按钮调用 `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`。`open-plugin`、`parentID` 以及检查器页面可用的 `ipcRenderer` 来自对 Eagle 4.0.0 Build 23 实现的研究；**截至 2026-12-17，[Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/)没有记载、也没有承认这个接口**，更没有兼容性承诺。已测 **Windows 11 + Eagle 4.0.0 Build 23（Electron 22.3.7）**；macOS 与其他 Eagle 版本未测。Eagle 升级后它可能报错、失效，或在内部监听被移除 / 改名后**静默无窗口**。此时请按 `P` 从插件面板打开，或使用自设插件快捷键。只用公开路线时，在检查器里调用 `window.open('index.html', '_blank')` 实测返回 `null`、无法打开窗口。实现、风险与回退见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
+> **当前主线的右侧检查器「打开阅读器」按钮依赖 Eagle 未公开的内部 IPC，不是官方公开接口。** 按钮调用 `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`。`open-plugin`、`parentID` 以及检查器页面可用的 `ipcRenderer` 来自对 Eagle 4.0.0 Build 23 实现的研究；**截至 2026-12-17，[Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/)没有记载、也没有承认这个接口**，更没有兼容性承诺。已测 **Windows 11 + Eagle 4.0.0 Build 23（Electron 22.3.7）**；macOS 与其他 Eagle 版本未测。Eagle 升级后它可能报错、失效，或在内部监听被移除 / 改名后**静默无窗口**。此时请按 `P` 从插件面板打开，或使用自设插件快捷键。只用公开路线时，在检查器里调用 `window.open('index.html', '_blank')` 实测返回 `null`、无法打开窗口。实现、风险与回退见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 
 > [!IMPORTANT]
-> **检查器入口尚未发版：** `manifest.json` / `package.json` 仍为 `0.5.0`。现有 v0.5.0 Release、标签与 ZIP 都早于 B 方案合入，**不含**检查器入口；要使用该入口，请从 `main` 源码安装（见[安装](#安装)）。原 `variant/inspector-sidebar` 已并入 `main`（旧分支已删除），此后以 `main` 为唯一主线。
+> **检查器入口尚未发版：** `manifest.json` / `package.json` 仍为 `0.5.0`。现有 v0.5.0 Release、标签与 ZIP 都早于检查器入口合入，**不含**检查器入口；要使用该入口，请从 `main` 源码安装（见[安装](#安装)）。当前只维护 `main` 主线。
 
 ![ZIP 漫画阅读器：整页模式阅读原创演示漫画《安静灯塔》](docs/screenshots/fit-page.png)
 
@@ -42,7 +42,7 @@ v0.5.0 新增**双页观看**与**首页单开（首页占双页）**，工具�
 ## 功能
 
 - 读取 Eagle 当前选中的单个 `.zip` 资源，在独立窗口中阅读。
-- **右侧检查器入口（当前主线，原 B 方案；实验性）：** 选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后打开原有独立阅读窗口，窗口已打开时复用原窗口并重新读取当前选择。此入口依赖 Eagle 未公开、官方 Plugin API 文档未记载的内部 IPC，不是公开 API，可能在 Eagle 升级后失效；详见[主线检查器入口说明](docs/inspector-sidebar.md)。
+- **右侧检查器入口（当前主线，实验性）：** 选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后打开原有独立阅读窗口，窗口已打开时复用原窗口并重新读取当前选择。此入口依赖 Eagle 未公开、官方 Plugin API 文档未记载的内部 IPC，不是公开 API，可能在 Eagle 升级后失效；详见[主线检查器入口说明](docs/inspector-sidebar.md)。
 - 递归识别各级文件夹里的 JPG / JPEG / PNG / WebP 图片，按相对路径自然排序；忽略 `__MACOSX/`、`._*`、目录和非图片文件。支持 UTF-8 与旧式 GBK 文件名。
 - 三种阅读方式：**整页**（默认，一次一页、滚轮翻页）、**双页**（一次并排两页、按组翻页）与 **连续**（按窗口宽度上下无缝拼接，原生滚动）。
 - **双页观看与首页单开**（v0.5.0 新增）：双页一次展示两页，100% 完整适配；「首页单开」让第 1 页单独占满双页，从第 2 页起两页一组。翻组、页码范围、进度与错误重试均按组处理。
@@ -82,7 +82,7 @@ Plugins 目录位置来自 Eagle 官方支持文章 [Where Are Eagle Plugins Ins
 
 插件重新打开时默认进入**整页**、100%、首页单开关闭；选择**双页**或**连续**后，当前窗口会话中的后续阅读、刷新当前书或换书都会保持该阅读方式（以及双页时的首页单开状态），直到你切回整页或重新打开插件。缩放会按[缩放](#缩放)的规则重置。
 
-### 右侧检查器入口（当前主线，原 B 方案，实验性）
+### 右侧检查器入口（当前主线，实验性）
 
 在 Eagle 中只选中一个 `.zip` 条目，右侧检查器会多出 **ZIP 漫画阅读器** 区域：点击蓝色 **打开阅读器** 按钮，由 Eagle 的插件管理器打开同一个独立窗口插件；如果窗口已经打开，会复用并切回原窗口，再读取当前选中的 ZIP，不会创建第二个阅读窗口。
 
@@ -264,11 +264,11 @@ npm run package       # 先提交，再从 HEAD 生成 dist/eagle-zip-reader-v<�
 | --- | --- |
 | [`manifest.json`](manifest.json) | Eagle 插件清单（窗口入口 + ZIP 检查器入口） |
 | [`index.html`](index.html) | 阅读窗口结构、图标与 Content-Security-Policy |
-| [`inspector.html`](inspector.html) | 当前主线新增（原 B 方案）：右侧检查器入口与提示（Content-Security-Policy） |
+| [`inspector.html`](inspector.html) | 当前主线新增：右侧检查器入口与提示（Content-Security-Policy） |
 | [`css/app.css`](css/app.css) | 深色 / 浅色界面、双页跨页、连续长卷与页内占位样式 |
-| [`css/inspector.css`](css/inspector.css) | 当前主线新增（原 B 方案）：右侧检查器入口样式 |
+| [`css/inspector.css`](css/inspector.css) | 当前主线新增：右侧检查器入口样式 |
 | [`js/app.js`](js/app.js) | 窗口交互、整页 / 双页 / 连续阅读、预加载、缩放、全屏、进度保存 |
-| [`js/inspector-entry.js`](js/inspector-entry.js) | 当前主线新增（原 B 方案）：检查器按钮、内部 IPC 打开请求与失败提示 |
+| [`js/inspector-entry.js`](js/inspector-entry.js) | 当前主线新增：检查器按钮、内部 IPC 打开请求与失败提示 |
 | [`js/spread-layout.js`](js/spread-layout.js) | 双页配对、首页单开、翻组归属与双页尺寸计算（纯计算） |
 | [`js/continuous-scroll.js`](js/continuous-scroll.js) | 连续滚动几何、当前页、可见范围与预加载窗口（纯计算） |
 | [`js/image-size.js`](js/image-size.js) | 从 PNG / JPEG / WebP 文件头读取宽高比（纯计算） |
@@ -284,7 +284,7 @@ npm run package       # 先提交，再从 HEAD 生成 dist/eagle-zip-reader-v<�
 | [`tests/inspector-entry.test.js`](tests/inspector-entry.test.js) | 检查器打开请求与 manifest 接线测试 |
 | [`docs/basic-functions.md`](docs/basic-functions.md) | 产品需求与验收基线（中文） |
 | [`docs/testing.md`](docs/testing.md) | 测试环境、用例与未覆盖项 |
-| [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md) | 主线检查器入口：实现、未公开内部 IPC 风险、安装与验证记录（原 B 方案） |
+| [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md) | 主线检查器入口：实现、未公开内部 IPC 风险、安装与验证记录 |
 | [`docs/screenshots/`](docs/screenshots/) | 使用原创演示漫画截取的界面截图 |
 | [`samples/`](samples/README.md) | 原创演示漫画、生成脚本与说明 |
 | [`scripts/package-release.mjs`](scripts/package-release.mjs) | 从已提交的 HEAD 构建 Release ZIP |

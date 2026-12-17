@@ -17,7 +17,7 @@
 ## 项目形态
 
 - 这是 Eagle 的窗口插件：在 Eagle 中选中一个 ZIP 条目后打开独立阅读窗口。没有后端、没有账号体系、没有遥测。
-- 当前 `main`（原 B 方案 `variant/inspector-sidebar`，2026-12-17 并入并成为唯一主线）：除窗口入口外，还在右侧检查器增加 **打开阅读器** 按钮；它通过未公开的 Eagle 内部 IPC（`ipcRenderer.sendTo(parentID, 'open-plugin', id)`）复用现有窗口插件。该通道**不在官方 Plugin API 文档中，也没有被官方承认**，不是公开接口；只在 Windows 11 + Eagle 4.0.0 Build 23 实测，可能随 Eagle 升级失效或静默无窗口。详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
+- 当前 `main` 是唯一主线：除窗口入口外，还在右侧检查器增加 **打开阅读器** 按钮；它通过未公开的 Eagle 内部 IPC（`ipcRenderer.sendTo(parentID, 'open-plugin', id)`）复用现有窗口插件。该通道**不在官方 Plugin API 文档中，也没有被官方承认**，不是公开接口；只在 Windows 11 + Eagle 4.0.0 Build 23 实测，可能随 Eagle 升级失效或静默无窗口。详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 - 浏览器端是无模块打包的经典脚本，运行时零第三方依赖；Node.js 20+ 只用于测试和打包。不要擅自引入打包器、转译器或运行时依赖。
 - [index.html](index.html) 先按顺序加载六个纯逻辑模块，再加载 `js/app.js`。六个模块都用 IIFE 将接口挂到 `window.<Name>Kit`，同时在 Node 环境下 `module.exports`；`js/app.js` 是直接运行的 IIFE。新增模块时必须同时改：HTML 的 `<script>` 顺序、`tests/`、[package.json](package.json) 的 `test` 与 `lint:syntax`（两处都是手写文件清单，不是通配符）。
 - [inspector.html](inspector.html) 只加载 `js/inspector-entry.js`。该脚本利用检查器环境注入的 `window.parentID` 与 Node 集成，通过 Eagle 内部 `open-plugin` 通道复用窗口插件，不应加载进 `index.html`，也不应成为阅读器依赖。
@@ -32,11 +32,11 @@
 | [js/wheel-turn-gate.js](js/wheel-turn-gate.js) | 整页 / 双页的普通滚轮与触控板翻页判定；不读 DOM |
 | [js/zoom-control.js](js/zoom-control.js) | Ctrl / Cmd + 滚轮与按钮的缩放倍率、步进和 50%–400% 边界 |
 | [css/app.css](css/app.css) | 主题、三种阅读模式、占位与滚动几何；部分尺寸与 JavaScript 的测量和锚点算法耦合 |
-| [inspector.html](inspector.html) | 当前主线新增（原 B 方案）：右侧检查器入口与提示（带 CSP） |
-| [css/inspector.css](css/inspector.css) | 当前主线新增（原 B 方案）：右侧检查器入口样式 |
-| [js/inspector-entry.js](js/inspector-entry.js) | 当前主线新增（原 B 方案）：检查器按钮、内部 IPC 打开请求与失败提示；`requestOpen` 可被 Node 测试直接 `require` |
+| [inspector.html](inspector.html) | 当前主线新增：右侧检查器入口与提示（带 CSP） |
+| [css/inspector.css](css/inspector.css) | 当前主线新增：右侧检查器入口样式 |
+| [js/inspector-entry.js](js/inspector-entry.js) | 当前主线新增：检查器按钮、内部 IPC 打开请求与失败提示；`requestOpen` 可被 Node 测试直接 `require` |
 | [tests/](tests/) | 六个阅读纯模块各有一个 `*.test.js`，另有 `inspector-entry.test.js`；测试用 Node 内置测试运行器并通过 `require` 导入 |
-| [docs/inspector-sidebar.md](docs/inspector-sidebar.md) | 当前主线检查器入口（原 B 方案）：实现、官方未承认的内部 IPC 风险、安装与本机实测 |
+| [docs/inspector-sidebar.md](docs/inspector-sidebar.md) | 当前主线检查器入口：实现、官方未承认的内部 IPC 风险、安装与本机实测 |
 | [scripts/package-release.mjs](scripts/package-release.mjs) | 从已提交的 `HEAD` 生成 Release ZIP |
 
 新增解析、配对、几何或状态判定逻辑时，放进 `js/` 下的纯模块并补对应测试；DOM、Eagle API、持久化和把多个模块接起来的流程留在 `js/app.js`。不要让纯模块直接访问 `document`、`window.eagle` 或真实文件系统。
