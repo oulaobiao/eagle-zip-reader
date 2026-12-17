@@ -6,7 +6,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 位置 | `main`（当前主线） |
-| 来源 | 原 `variant/inspector-sidebar`（B 方案），2026-12-17 经合并提交 `64c6d13` 并入 `main`；旧分支不再单独维护 |
+| 来源 | 原 `variant/inspector-sidebar`（B 方案），2026-12-17 经合并提交 `64c6d13` 并入 `main`；旧分支已删除 |
 | 基线 | v0.5.0（`d47c852`）之上的检查器入口改动；原有窗口入口与阅读器核心未改 |
 | 形态 | 当前主线功能，实验性；版本号仍为 `0.5.0`，未升版、未创建标签或发布 Release |
 | 已验证环境 | Windows 11、Eagle 4.0.0 Build 23、Electron 22.3.7、Node.js 24.11.1 |
@@ -106,7 +106,7 @@
 
 ## 维护约定
 
-- `main` 是唯一主线；原 `variant/inspector-sidebar` 已合并，不再另开变种分支维护。阅读器、检查器入口、文档与打包改动都直接进入 `main`。
+- `main` 是唯一主线；原 `variant/inspector-sidebar` 已合并并删除，不再另开变种分支维护。阅读器、检查器入口、文档与打包改动都直接进入 `main`。
 - 修改 `manifest.json`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js` 或打包清单时，保持窗口入口与检查器入口并存，并重新检查 `preview.zip.inspector`、CSP、测试清单与 `scripts/package-release.mjs` 的 `inspector.html`。
 - 升级 Eagle 或计划发版前，必须按上面的步骤重测按钮能否打开 / 复用窗口，并检查回退提示。检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时会显示错误；内部监听被移除或改名时可能静默无窗口，应按 `P` 回退。若 Eagle 官方以后提供受支持的公开接口，优先迁移；若内部通道损坏，必须先修复或明确降级并同步更新 README、本文件、仓库说明与 Release 说明。
 - README 顶部、本文件与 GitHub 仓库说明必须继续明确：**该入口依赖未公开、官方文档没有承认的内部 IPC，不是公开 API；只在 Windows / Eagle 4.0.0 Build 23 上验证；升级可能失效；`P` 是稳定回退。** 不要把它描述为 Eagle 官方支持的公开接口。

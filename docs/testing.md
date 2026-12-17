@@ -190,7 +190,8 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 
 ## 9. B 方案并入主线（2026-12-17）
 
-- **合并：** `variant/inspector-sidebar`（`353560a`）以 `--no-ff` 并入 `main`，合并提交 `64c6d13`；原 `main` 基线为 `d47c852`。并入后 `main` 为唯一主线，旧 B 分支不再单独维护。
+- **合并：** `variant/inspector-sidebar`（`353560a`）以 `--no-ff` 并入 `main`，合并提交 `64c6d13`；原 `main` 基线为 `d47c852`。并入后 `main` 为唯一主线；GitHub 远端与本地旧 B 分支均已删除，本地旧 worktree 已移除，相关提交保留在 `main` 历史中。
 - **运行期：** 合入保留原有 `main` 窗口入口与阅读器代码，新增 `preview.zip.inspector`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js`；阅读器未改动。版本号仍为 `0.5.0`，未升版、未创建新标签或 Release；现有 `v0.5.0` 标签和 Release 仍指向 `cfed913`，不含检查器入口。
 - **打包：** `scripts/package-release.mjs` 的文件清单加入 `inspector.html`（`css/`、`js/` 原本整体打包），并在 `tests/inspector-entry.test.js` 增加对应断言。提交后从干净 `HEAD` 运行 `npm test`（56 项）与 `npm run lint:syntax`（8 个脚本）均通过；从该 `HEAD` 生成的包包含 18 个文件（原 15 个 + `inspector.html`、`css/inspector.css`、`js/inspector-entry.js`）。未把构建产物作为 Release 上传，也未覆盖本机 `dist/` 中的 v0.5.0 发布资产。
+- **CI：** GitHub Actions 运行 [49947196313](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/49947196313)（`main` 的 `d7c5cef`）在 Node.js 20 / 22 / 24 全部成功。Node 24 上传的 `eagle-zip-reader-release-zip` workflow artifact（164,019 字节）解包后，内部 `eagle-zip-reader-v0.5.0.zip` 为 165,420 字节、18 个文件，包含 `inspector.html`、`css/inspector.css`、`js/inspector-entry.js`。该 artifact 仍是工作流产物，不是 GitHub Release 资产。
 - **GitHub 与文档：** README 中英文顶部、`docs/inspector-sidebar.md`、CHANGELOG、AGENTS、CONTRIBUTING、GitHub 仓库简介和现有 v0.5.0 Release 说明均明确：右侧检查器入口依赖 Eagle 未公开、官方 Plugin API 文档没有承认的内部 IPC，不是公开 API；只实测 Windows 11 + Eagle 4.0.0 Build 23；升级可能失效或静默无窗口；稳定回退是按 `P`。未改动运行期代码，因此本轮没有重新执行 Eagle 手工验证或 Chrome CDP 套件。

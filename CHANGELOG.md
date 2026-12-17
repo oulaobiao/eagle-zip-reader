@@ -18,7 +18,7 @@ The former `variant/inspector-sidebar` (Plan B) has been merged into `main` and 
 
 ### Changed
 
-- Merged the former `variant/inspector-sidebar` branch into `main` (merge commit `64c6d13`). `main` is now the single mainline; the old variant branch is retired. The original window entry and the reading implementation are unchanged.
+- Merged the former `variant/inspector-sidebar` branch into `main` (merge commit `64c6d13`). `main` is now the single mainline; the old variant branch was retired and deleted after the merge. The original window entry and the reading implementation are unchanged.
 - README top banners, the GitHub repository description, and the existing v0.5.0 Release note now warn that the inspector entry depends on an undocumented Eagle internal IPC channel and is not an official public API.
 
 ### Important limitation — undocumented internal IPC, not an official API

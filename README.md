@@ -16,7 +16,7 @@
 > **当前主线已并入原 B 方案（`variant/inspector-sidebar`）的右侧检查器「打开阅读器」按钮；它依赖 Eagle 未公开的内部 IPC，不是官方公开接口。** 按钮调用 `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`。`open-plugin`、`parentID` 以及检查器页面可用的 `ipcRenderer` 来自对 Eagle 4.0.0 Build 23 实现的研究；**截至 2026-12-17，[Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/)没有记载、也没有承认这个接口**，更没有兼容性承诺。已测 **Windows 11 + Eagle 4.0.0 Build 23（Electron 22.3.7）**；macOS 与其他 Eagle 版本未测。Eagle 升级后它可能报错、失效，或在内部监听被移除 / 改名后**静默无窗口**。此时请按 `P` 从插件面板打开，或使用自设插件快捷键。只用公开路线时，在检查器里调用 `window.open('index.html', '_blank')` 实测返回 `null`、无法打开窗口。实现、风险与回退见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 
 > [!IMPORTANT]
-> **检查器入口尚未发版：** `manifest.json` / `package.json` 仍为 `0.5.0`。现有 v0.5.0 Release、标签与 ZIP 都早于 B 方案合入，**不含**检查器入口；要使用该入口，请从 `main` 源码安装（见[安装](#安装)）。原 `variant/inspector-sidebar` 已并入 `main`，此后以 `main` 为唯一主线。
+> **检查器入口尚未发版：** `manifest.json` / `package.json` 仍为 `0.5.0`。现有 v0.5.0 Release、标签与 ZIP 都早于 B 方案合入，**不含**检查器入口；要使用该入口，请从 `main` 源码安装（见[安装](#安装)）。原 `variant/inspector-sidebar` 已并入 `main`（旧分支已删除），此后以 `main` 为唯一主线。
 
 ![ZIP 漫画阅读器：整页模式阅读原创演示漫画《安静灯塔》](docs/screenshots/fit-page.png)
 
