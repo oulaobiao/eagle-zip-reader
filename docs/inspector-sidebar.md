@@ -1,27 +1,36 @@
-# 变种分支：右侧检查器入口（B 方案）
+# 主线：右侧检查器入口（原 B 方案）
+
+> [!WARNING]
+> **这个按钮依赖 Eagle 未公开、官方文档没有承认的内部 IPC，不是公开 Plugin API。** 它只验证过 Windows 11 上的 Eagle 4.0.0 Build 23（Electron 22.3.7）；Eagle 更新后可能失效，甚至在 `sendTo` 调用成功时静默无窗口。稳定回退是按 `P` 打开插件面板，或使用自设插件快捷键。详见下文。
 
 | 项目 | 内容 |
 | --- | --- |
-| 分支 | `variant/inspector-sidebar` |
-| 基线 | `main` / v0.5.0（`d47c852`） |
-| 形态 | 同一仓库的独立变种分支；不升版本号，不发布 Release 或标签 |
+| 位置 | `main`（当前主线） |
+| 来源 | 原 `variant/inspector-sidebar`（B 方案），2026-12-17 经合并提交 `64c6d13` 并入 `main`；旧分支不再单独维护 |
+| 基线 | v0.5.0（`d47c852`）之上的检查器入口改动；原有窗口入口与阅读器核心未改 |
+| 形态 | 当前主线功能，实验性；版本号仍为 `0.5.0`，未升版、未创建标签或发布 Release |
 | 已验证环境 | Windows 11、Eagle 4.0.0 Build 23、Electron 22.3.7、Node.js 24.11.1 |
 
-这个分支在原有窗口插件之外，为 ZIP 条目增加一个**右侧检查器入口**：选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后由 Eagle 的插件管理器打开现有的独立阅读窗口。阅读器核心、阅读模式、缓存、进度与界面均未重写。
+自 2026-12-17 起，原 B 方案已并入 `main` 并成为当前主线：在原有窗口插件之外，为 ZIP 条目增加一个**右侧检查器入口**。选中单个 ZIP 后，右侧检查器显示 **打开阅读器** 按钮；点击后由 Eagle 的插件管理器打开现有的独立阅读窗口。阅读器核心、阅读模式、缓存、进度与界面均未重写。后续只在 `main` 维护，不再保留独立的 B 变种维护线。
 
-## 结论与边界
+## 官方文档没有承认：这是内部 IPC，不是公开 API
 
-- **可行。** 在 Eagle 4.0.0 Build 23 中，一个插件可以同时声明 `main`（窗口）和 `preview.zip.inspector`（检查器）；右侧检查器可以显示自定义按钮，并通过 Eagle 的内部通道打开同一个窗口插件。
-- **只依赖公开 API 做不到。** 浏览器的 `window.open('index.html', '_blank')` 在检查器里实测返回 `null`，没有打开窗口。可用的是未公开的 `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`。
-- **风险等级：实验性。** `open-plugin`、`parentID` 和检查器对带 Node 集成的页面注入 Eagle API 的行为，来自对当前安装版本实现的研究，不是 [Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/zh-cn/) 的承诺。Eagle 更新后可能失效，也未经 macOS 或其他 Eagle 版本验证。不要把本分支当作稳定的公开发布方案。
-- 本分支的日常回退入口仍然是原窗口插件：按 `P` 打开插件面板，选中 **ZIP 漫画阅读器**，或使用用户自己设置的插件快捷键。原有的窗口入口与阅读代码保留。
+- **实际调用：** 按钮调用 `ipcRenderer.sendTo(window.parentID, 'open-plugin', pluginId)`。这不是 [Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/) 中的公开方法。
+- **官方文档没有记载或承认这个接口。** 截至 2026-12-17，[Eagle Plugin API 文档](https://developer.eagle.cool/plugin-api/)及其[检查器插件文档](https://developer.eagle.cool/plugin-api/zh-cn/get-started/plugin-types/inspector)没有把 `open-plugin`、`window.parentID`、检查器页面可用的 `ipcRenderer` / Node 集成列为可用接口，也没有兼容性承诺。`open-plugin` 仅来自对当前安装版本实现的研究，见下文“实现依据”。
+- **仅靠公开路线做不到。** 在检查器里调用浏览器的 `window.open('index.html', '_blank')` 实测返回 `null`，没有打开窗口；因此才使用上面的内部通道。
+- **已验证范围很窄。** 只在 **Windows 11、Eagle 4.0.0 Build 23（Electron 22.3.7）** 上实测；macOS 与其他 Eagle 版本均未验证。
+- **可能失效的方式。**
+  - 检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时，页面会显示回退提示；
+  - 如果 Eagle 只是移除或改名 `open-plugin` 的内部监听，`sendTo` 仍可能调用成功却没有窗口。界面会显示“已请求打开阅读器”，形成**静默失败**，需要按 `P` 回退。
+- **稳定回退始终存在。** 按 `P` 打开插件面板并选择 **ZIP 漫画阅读器**，或使用用户自己设置的插件快捷键。原窗口入口与阅读代码保留，不依赖这条内部通道。
+- **当前仍是主线状态，不是稳定公开发布。** `main` 采用它，代表维护者选择继续开发和验证这个入口，不代表 Eagle 官方支持它。需要稳定入口时请使用 `P`。
 
 ## 使用
 
 1. 在 Eagle 中只选中一个 `.zip` 条目。
 2. 在右侧检查器向下滚动到 **ZIP 漫画阅读器** 区域，点击 **打开阅读器**。
 3. 首次点击打开原有的独立阅读窗口；如果窗口已经打开，会复用原窗口并重新读取当前选中项，不会出现第二个阅读窗口。
-4. 如果按钮提示当前 Eagle 版本不支持或打开失败，或者点击后窗口没有出现，请按 `P` 从插件面板打开。
+4. 如果按钮提示当前 Eagle 版本不支持或打开失败，或者点击后窗口没有出现，请按 `P` 从插件面板打开，或使用自设的插件快捷键。
 
 按钮和提示使用简体中文，支持 Eagle 的浅色 / 深色主题。非 ZIP 条目和多选时不会显示该入口（`multiSelect: false`）。
 
@@ -47,8 +56,8 @@
 | --- | --- |
 | [`inspector.html`](../inspector.html) | 右侧检查器内容：提示、打开按钮、严格 CSP |
 | [`css/inspector.css`](../css/inspector.css) | 检查器入口在浅色 / 深色主题下的紧凑样式 |
-| [`js/inspector-entry.js`](../js/inspector-entry.js) | 等待插件 ID、处理按钮点击、发送打开请求；前半部分的 `requestOpen` 可离线测试 |
-| [`tests/inspector-entry.test.js`](../tests/inspector-entry.test.js) | 打开请求的参数 / 失败分支，以及 manifest 与检查器文件接线检查 |
+| [`js/inspector-entry.js`](../js/inspector-entry.js) | 等待插件 ID、处理按钮点击、发送内部打开请求；前半部分的 `requestOpen` 可离线测试 |
+| [`tests/inspector-entry.test.js`](../tests/inspector-entry.test.js) | 打开请求的参数 / 失败分支，以及 manifest、检查器文件接线与打包清单检查 |
 
 调用链（Eagle 4.0.0 Build 23 的实现）：
 
@@ -61,27 +70,31 @@
   → 原有窗口插件的创建 / 复用路径与 index.html
 ```
 
-依据是安装包中的 `app/js/directives/inspector-plugin-view.js`（给检查器创建带 Eagle API 的 webview、注入 `window.parentID`）、`app/js/plugin/index.js`（监听 `open-plugin` 并转发给插件管理器）和 `app/js/plugin/main.js`（`create-plugin-window`）。这些是当前版本实现细节，不是稳定的接口约定。
+依据是安装包中的 `app/js/directives/inspector-plugin-view.js`（给检查器创建带 Eagle API 的 webview、注入 `window.parentID`）、`app/js/plugin/index.js`（监听 `open-plugin` 并转发给插件管理器）和 `app/js/plugin/main.js`（`create-plugin-window`）。这些是当前版本实现细节，不是稳定的接口约定，官方文档没有承认该通道。
+
+[`scripts/package-release.mjs`](../scripts/package-release.mjs) 的文件清单已加入 `inspector.html`；`css/` 与 `js/` 目录原本就会整体打包，因此 `css/inspector.css` 与 `js/inspector-entry.js` 也会进入构建包。当前主线打包不会再漏掉检查器入口。
 
 **未改动：** `index.html`、`css/app.css`、`js/app.js` 以及六个阅读纯逻辑模块。进度仍只写 Eagle 用户数据目录下的 `eagle-zip-reader/progress.json`，没有新增持久化、网络请求或文件系统改动。检查器页面只通过内部 IPC 请求打开已有窗口。
 
 ## 安装
 
-本分支**没有单独的 Release 包**；`main` 的 v0.5.0 Release ZIP 不含检查器入口。请从本分支的源码安装：
+当前 `main` 已含检查器入口，但**尚未发版**；`manifest.json` / `package.json` 仍为 `0.5.0`。现有 v0.5.0 Release、标签和 ZIP 都早于合入，**不含**检查器入口。请从 `main` 源码安装：
 
-1. 获取本分支源码，例如：
+1. 获取 `main` 源码，例如：
 
    ```powershell
-   git clone --branch variant/inspector-sidebar https://github.com/oulaobiao/eagle-zip-reader.git eagle-zip-reader
+   git clone https://github.com/oulaobiao/eagle-zip-reader.git eagle-zip-reader
    ```
 
+   也可以下载 GitHub 上 `main` 的源码压缩包。原 `variant/inspector-sidebar` 已并入 `main`，不需要再切换分支。
+
 2. 完全退出 Eagle（包括托盘 / 菜单栏图标）。
-3. 在 Eagle 的 Plugins 目录中准备一个插件文件夹，并复制以下运行期内容：`manifest.json`、`index.html`、`inspector.html`、`logo.png`、`css/`、`js/`。也可以把整个分支工作树当作插件目录；不要把项目多套一层父文件夹。
-4. 启动 Eagle，选中一个 ZIP，使用右侧检查器的 **打开阅读器** 按钮。
+3. 在 Eagle 的 Plugins 目录中准备一个插件文件夹，并复制以下运行期内容：`manifest.json`、`index.html`、`inspector.html`、`logo.png`、`css/`、`js/`。也可以把整个主线工作树当作插件目录；不要把项目多套一层父文件夹。
+4. 启动 Eagle，选中一个 ZIP，使用右侧检查器的 **打开阅读器** 按钮；也可以按 `P` 从插件面板打开。
 
 ## 验证记录（2026-12-17）
 
-实际把本分支运行期文件同步到本机 Eagle 4.0.0 Build 23 的 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重启 Eagle 后检查：
+实际把原 B 方案（现并入 `main`）的运行期文件同步到本机 Eagle 4.0.0 Build 23 的 `%APPDATA%\Eagle\Plugins\eagle-zip-reader-local`，完全退出并重启 Eagle 后检查：
 
 - 选中单个 ZIP 后，右侧检查器出现 **ZIP 漫画阅读器** 区域、状态文案与可用的 **打开阅读器** 按钮。
 - 点击按钮打开了标题为 **ZIP 漫画阅读器** 的原有窗口插件；界面显示当前 ZIP 的 29 页和当前保存页，页码、上一页 / 下一页等原控件可用。
@@ -89,11 +102,12 @@
 - 在由按钮打开的阅读窗口里按 `F`，窗口从 2560×1392 进入 2560×1440 全屏，再按 `F` 恢复；全屏能力与原窗口插件一致。
 - 对照验证：检查器页面里的 `window.open('index.html', '_blank')` 返回 `null`，没有产生窗口；因此没有采用这条路线。
 
-自动化：在 Node.js 24.11.1 下运行 `npm test`，**56 项全部通过**（原有 51 项 + 新增 5 项检查器入口测试）；`npm run lint:syntax` 通过（8 个前端脚本）。没有重跑仓库外的 Chrome CDP 测试台，也没有重做全部阅读器交互回归；`main` 的原有验证记录仍在 [docs/testing.md](testing.md)。新增测试覆盖 `requestOpen` 的参数与失败分支，以及 manifest、CSP 和文件接线；不覆盖真实 Eagle webview 的 DOM 或内部 IPC 行为，后者只做了上述本机实测。
+自动化：在 Node.js 24.11.1 下运行 `npm test`，**56 项全部通过**（原有 51 项 + 5 项检查器入口测试）；`npm run lint:syntax` 通过（8 个前端脚本）。没有重跑仓库外的 Chrome CDP 测试台，也没有重做全部阅读器交互回归；v0.5.0 的原有验证记录仍在 [docs/testing.md](testing.md)。新增测试覆盖 `requestOpen` 的参数与失败分支，以及 manifest、CSP、文件接线和打包清单；不覆盖真实 Eagle webview 的 DOM 或内部 IPC 行为，后者只做了上述本机实测。
 
 ## 维护约定
 
-- 本分支与 `main` 共享源码历史，只增加检查器入口相关文件、测试与文档；阅读器行为不以本分支为准。
-- `main` 更新后合并 / 变基到本分支时，优先保留 `main` 的阅读器代码，重新确认 `manifest.json` 的 `preview`、`package.json` 的测试与语法清单，以及 `inspector-entry.js` 使用的内部通道。
-- 升级 Eagle 或计划在插件中心分发前，必须重测按钮能否打开 / 复用窗口。检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时，页面会显示回退提示；如果 Eagle 只是移除或改名 `open-plugin` 的监听，`sendTo` 仍可能调用成功却没有窗口——这种无提示失败需按 `P` 回退，原来的 `P` 入口始终保留。需要稳定公开发布时，应等待官方 API，或评估把阅读器搬进检查器 / 格式扩展的路线。
-- 当前不升 `manifest.json` / `package.json` 的 `0.5.0` 版本号，不创建标签，不发布 Release；不要把该分支的构建产物当作 `main` 的 v0.5.0 发布包。
+- `main` 是唯一主线；原 `variant/inspector-sidebar` 已合并，不再另开变种分支维护。阅读器、检查器入口、文档与打包改动都直接进入 `main`。
+- 修改 `manifest.json`、`inspector.html`、`css/inspector.css`、`js/inspector-entry.js` 或打包清单时，保持窗口入口与检查器入口并存，并重新检查 `preview.zip.inspector`、CSP、测试清单与 `scripts/package-release.mjs` 的 `inspector.html`。
+- 升级 Eagle 或计划发版前，必须按上面的步骤重测按钮能否打开 / 复用窗口，并检查回退提示。检查器环境缺少 `ipcRenderer.sendTo`、`parentID` 或插件 ID 时会显示错误；内部监听被移除或改名时可能静默无窗口，应按 `P` 回退。若 Eagle 官方以后提供受支持的公开接口，优先迁移；若内部通道损坏，必须先修复或明确降级并同步更新 README、本文件、仓库说明与 Release 说明。
+- README 顶部、本文件与 GitHub 仓库说明必须继续明确：**该入口依赖未公开、官方文档没有承认的内部 IPC，不是公开 API；只在 Windows / Eagle 4.0.0 Build 23 上验证；升级可能失效；`P` 是稳定回退。** 不要把它描述为 Eagle 官方支持的公开接口。
+- 当前不升 `manifest.json` / `package.json` 的 `0.5.0` 版本号，不创建标签，不发布新 Release。现有 v0.5.0 Release 与标签指向合入前的提交 `cfed913`，**不含检查器入口**；不要把当前 `main` 的构建产物当作已发布的 v0.5.0 Release 资产。下一次正式发版需由维护者明确决定版本号，并同步更新 CHANGELOG、打包产物和 Release 说明。

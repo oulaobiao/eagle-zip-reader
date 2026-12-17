@@ -5,9 +5,9 @@
 | 文档版本 | v0.5（v0.5.0 实现基线） |
 | 日期 | 2026-12-17 |
 | 工作名 | ZIP 漫画阅读器（Eagle 插件清单中的名称） |
-| 实现状态 | v0.5.0 已实现；使用说明见 [README](../README.md)，测试记录见 [testing.md](testing.md) |
+| 实现状态 | v0.5.0 已实现；当前 `main` 已并入原 B 方案（右侧检查器入口，实验性）。使用说明见 [README](../README.md)，测试记录见 [testing.md](testing.md) |
 
-> **B 变种分支增量（`variant/inspector-sidebar`）：** 保留下面的 v0.5.0 基线与窗口插件入口，另在 Eagle 右侧检查器为单个 ZIP 增加 **打开阅读器** 按钮；它通过未公开的 Eagle 内部 IPC 复用现有窗口插件，不改变阅读器本体。风险、实现与实测见 [inspector-sidebar.md](inspector-sidebar.md)。
+> **当前主线增量（原 B 方案）：** 自 2026-12-17 起，原 `variant/inspector-sidebar` 已并入 `main` 并成为主线。保留下面的 v0.5.0 基线与窗口插件入口，另在 Eagle 右侧检查器为单个 ZIP 增加 **打开阅读器** 按钮；它通过未公开、官方 Plugin API 文档没有记载或认可的内部 IPC 复用现有窗口插件，不改变阅读器本体。该入口是实验性功能，只实测 Windows 11 + Eagle 4.0.0 Build 23，升级 Eagle 后可能失效或静默无窗口，稳定回退是按 `P`。风险、实现与实测见 [inspector-sidebar.md](inspector-sidebar.md)。
 
 ## 1. 产品定义
 
@@ -15,7 +15,7 @@
 
 项目聚焦一件事：把「选中的 ZIP」当作一本可以翻页或连续滚动的漫画来读。
 
-- 不改变 Eagle 主界面的阅读区，也不把 ZIP 变成 Eagle 主界面的原生预览格式；B 变种分支只在右侧检查器增加打开按钮。
+- 不改变 Eagle 主界面的阅读区，也不把 ZIP 变成 Eagle 主界面的原生预览格式；当前主线只在右侧检查器增加打开按钮，且该按钮依赖未公开内部 IPC（见[说明](inspector-sidebar.md)）。
 - 不解压图片到磁盘，不修改原 ZIP，不修改 Eagle 条目的名称、标签、注释或文件。
 - 阅读进度只属于阅读器，保存在本机。
 

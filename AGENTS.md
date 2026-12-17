@@ -17,7 +17,7 @@
 ## 项目形态
 
 - 这是 Eagle 的窗口插件：在 Eagle 中选中一个 ZIP 条目后打开独立阅读窗口。没有后端、没有账号体系、没有遥测。
-- 这是变种分支 `variant/inspector-sidebar`（B 方案）：除窗口入口外，还在右侧检查器增加 **打开阅读器** 按钮；它通过未公开的 Eagle 内部 IPC（`ipcRenderer.sendTo(parentID, 'open-plugin', id)`）复用现有窗口插件。该通道可能随 Eagle 升级失效，详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
+- 当前 `main`（原 B 方案 `variant/inspector-sidebar`，2026-12-17 并入并成为唯一主线）：除窗口入口外，还在右侧检查器增加 **打开阅读器** 按钮；它通过未公开的 Eagle 内部 IPC（`ipcRenderer.sendTo(parentID, 'open-plugin', id)`）复用现有窗口插件。该通道**不在官方 Plugin API 文档中，也没有被官方承认**，不是公开接口；只在 Windows 11 + Eagle 4.0.0 Build 23 实测，可能随 Eagle 升级失效或静默无窗口。详见 [docs/inspector-sidebar.md](docs/inspector-sidebar.md)。
 - 浏览器端是无模块打包的经典脚本，运行时零第三方依赖；Node.js 20+ 只用于测试和打包。不要擅自引入打包器、转译器或运行时依赖。
 - [index.html](index.html) 先按顺序加载六个纯逻辑模块，再加载 `js/app.js`。六个模块都用 IIFE 将接口挂到 `window.<Name>Kit`，同时在 Node 环境下 `module.exports`；`js/app.js` 是直接运行的 IIFE。新增模块时必须同时改：HTML 的 `<script>` 顺序、`tests/`、[package.json](package.json) 的 `test` 与 `lint:syntax`（两处都是手写文件清单，不是通配符）。
 - [inspector.html](inspector.html) 只加载 `js/inspector-entry.js`。该脚本利用检查器环境注入的 `window.parentID` 与 Node 集成，通过 Eagle 内部 `open-plugin` 通道复用窗口插件，不应加载进 `index.html`，也不应成为阅读器依赖。
@@ -32,11 +32,11 @@
 | [js/wheel-turn-gate.js](js/wheel-turn-gate.js) | 整页 / 双页的普通滚轮与触控板翻页判定；不读 DOM |
 | [js/zoom-control.js](js/zoom-control.js) | Ctrl / Cmd + 滚轮与按钮的缩放倍率、步进和 50%–400% 边界 |
 | [css/app.css](css/app.css) | 主题、三种阅读模式、占位与滚动几何；部分尺寸与 JavaScript 的测量和锚点算法耦合 |
-| [inspector.html](inspector.html) | 本变种新增：右侧检查器入口与提示（带 CSP） |
-| [css/inspector.css](css/inspector.css) | 本变种新增：右侧检查器入口样式 |
-| [js/inspector-entry.js](js/inspector-entry.js) | 本变种新增：检查器按钮、打开请求与失败提示；`requestOpen` 可被 Node 测试直接 `require` |
+| [inspector.html](inspector.html) | 当前主线新增（原 B 方案）：右侧检查器入口与提示（带 CSP） |
+| [css/inspector.css](css/inspector.css) | 当前主线新增（原 B 方案）：右侧检查器入口样式 |
+| [js/inspector-entry.js](js/inspector-entry.js) | 当前主线新增（原 B 方案）：检查器按钮、内部 IPC 打开请求与失败提示；`requestOpen` 可被 Node 测试直接 `require` |
 | [tests/](tests/) | 六个阅读纯模块各有一个 `*.test.js`，另有 `inspector-entry.test.js`；测试用 Node 内置测试运行器并通过 `require` 导入 |
-| [docs/inspector-sidebar.md](docs/inspector-sidebar.md) | B 方案：实现、内部 IPC 风险、安装与本机实测 |
+| [docs/inspector-sidebar.md](docs/inspector-sidebar.md) | 当前主线检查器入口（原 B 方案）：实现、官方未承认的内部 IPC 风险、安装与本机实测 |
 | [scripts/package-release.mjs](scripts/package-release.mjs) | 从已提交的 `HEAD` 生成 Release ZIP |
 
 新增解析、配对、几何或状态判定逻辑时，放进 `js/` 下的纯模块并补对应测试；DOM、Eagle API、持久化和把多个模块接起来的流程留在 `js/app.js`。不要让纯模块直接访问 `document`、`window.eagle` 或真实文件系统。
@@ -76,9 +76,9 @@
 ## 验证与交付
 
 1. 运行 `npm test` 和 `npm run lint:syntax`（Node.js 20+；不需要也不要擅自 `npm install`）。CI 在 Node 20 / 22 / 24 上重复这两项。行为变化要补确定性的离线测试；不要删改失败用例来让测试变绿。
-2. 当前 56 项 Node 测试覆盖六个阅读纯模块和检查器入口的桥接 / 清单接线，不覆盖真实 DOM、Eagle API、内部 IPC 或真实滚轮 / 缩放时序。仓库外的 Chrome CDP 测试台和 Eagle 手工验证记录在 [docs/testing.md](docs/testing.md)，测试台不在仓库里，CI 也不运行它。没有在 Eagle 中做过的事写“未实测”，不要说“Eagle 已验证”；只说执行过的测试和范围。
+2. 当前 56 项 Node 测试覆盖六个阅读纯模块和检查器入口的桥接 / 清单 / 打包接线，不覆盖真实 DOM、Eagle API、内部 IPC 或真实滚轮 / 缩放时序。仓库外的 Chrome CDP 测试台和 Eagle 手工验证记录在 [docs/testing.md](docs/testing.md)，测试台不在仓库里，CI 也不运行它。没有在 Eagle 中做过的事写“未实测”，不要说“Eagle 已验证”；只说执行过的测试和范围。
 3. 涉及界面 / Eagle 流程的改动，在临时或自己的 Eagle 库中用允许使用的 ZIP 实测，并记录 Eagle 版本、系统与验证项。不要使用或上传私有漫画内容。产品 / 测试文档中的测试数量与断言数多处手写，新增或修改测试后要同步检查 README 两份、CONTRIBUTING 与测试记录，别让数字自相矛盾。
-4. 用户可见变化要同步更新 [README.md](README.md)、[README.en.md](README.en.md)，并按需要更新 [CHANGELOG.md](CHANGELOG.md) 与测试记录。文档、注释、issue 模板和界面文案遵守原有语言与安全约束；界面目前只提供简体中文。
+4. 用户可见变化要同步更新 [README.md](README.md)、[README.en.md](README.en.md)，并按需要更新 [CHANGELOG.md](CHANGELOG.md) 与测试记录。文档、注释、issue 模板和界面文案遵守原有语言与安全约束；界面目前只提供简体中文。对检查器入口、打包清单、版本 / 发布状态或 GitHub 说明的改动，必须保持 README 顶部及 [docs/inspector-sidebar.md](docs/inspector-sidebar.md) 中“未公开内部 IPC、官方文档未承认、尚未发版”的警告准确；升级 Eagle 或发版前要重测按钮并确认 `P` 回退。
 5. 版本号需在 `manifest.json` 与 `package.json` 中一致。除非维护者明确要求，不要升版本、提交、推送、打标签或发布。`npm run package` 只从**已提交且工作区干净**的 `HEAD` 用 `git archive` 生成 `dist/eagle-zip-reader-v<version>.zip`，且只包含清单、HTML、logo、CSS、JS、两份 README、许可证和 CHANGELOG；不要手改 `dist/`，不要把它当源码。普通的代码 / 文档改动不需要重新打包。
 
 完成时向维护者说明：改了哪些文件、保留 / 破坏了哪些行为、实际跑过的测试、手工验证了什么、还有什么未验证。不要把“测试通过”扩写成超出其覆盖范围的结论。

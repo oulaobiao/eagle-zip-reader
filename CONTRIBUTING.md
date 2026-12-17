@@ -19,7 +19,7 @@ Small, focused contributions are easiest to review. For a larger change, open a 
 ### Requirements
 
 - **Node.js 20 or newer** for the test runner (verified locally with Node.js 24.11.1; CI covers Node.js 20, 22, and 24). The project has no runtime npm dependencies and no build step.
-- **Eagle 4.0 or newer** for manual testing. The verified baseline is **Eagle 4.0.0 Build 23 on Windows** (the v0.5.0 Eagle check is recorded in [`docs/testing.md`](docs/testing.md)); other Eagle versions and macOS have not been verified.
+- **Eagle 4.0 or newer** for manual testing. The verified baseline is **Eagle 4.0.0 Build 23 on Windows** (the v0.5.0 Eagle check is recorded in [`docs/testing.md`](docs/testing.md)); other Eagle versions and macOS have not been verified. Current `main` also includes the experimental right-side inspector entry, which relies on undocumented internal Eagle IPC not recognized by the official Plugin API docs; see [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md).
 - Git (or a GitHub download) to get the source.
 
 ### Get the source and run the tests
@@ -52,6 +52,7 @@ The UI calls Eagle's plugin APIs (`eagle.item.getSelected()` and others), so a n
 2. Fully quit and restart Eagle the first time, and whenever you change `manifest.json`.
 3. After changing HTML, CSS, or JavaScript, close the reader window and open the plugin again from Eagle's plugin panel.
 4. In Eagle, select a `.zip` item, press `P`, and choose **ZIP 漫画阅读器**.
+5. To exercise the right-side inspector entry, select exactly one ZIP and use **打开阅读器** in the inspector. Also verify the `P` fallback: the inspector entry depends on an undocumented Eagle internal IPC channel that is not a public API and may fail or silently do nothing after an Eagle update (see [`docs/inspector-sidebar.md`](docs/inspector-sidebar.md)).
 
 Use a scratch Eagle library and test archives that you created or are allowed to use for manual testing. Never attach private library content to issues or pull requests.
 
@@ -74,7 +75,7 @@ The suite covers seven areas — **56 tests** in total:
 - **Image dimensions** (`tests/image-size.test.js`, 5 tests): PNG, baseline / progressive JPEG, and WebP VP8X / VP8 / VP8L header parsing; rejection of truncated, malformed, wrong-format, and oversized headers; real demo pages as a cross-check.
 - **Continuous scrolling** (`tests/continuous-scroll.test.js`, 8 tests): page-boundary ownership, active-page tolerance, visible range, preload order and retention for rest / fast / upward scrolling, clamping at the ends, and invalid input.
 - **Spread pairing and layout** (`tests/spread-layout.test.js`, 13 tests): 1–40 pages with First page single on / off, every page belonging to exactly one group, normalising a jump to the second page of a group, reversible fixed-anchor round trips, odd / even totals and single- / double-page boundaries, strict boolean options, fit calculations for two-page and single-page groups, different aspect ratios, the 6px gutter, zoom, and invalid geometry inputs.
-- **Inspector entry** (`tests/inspector-entry.test.js`, 5 tests): missing Electron IPC bridge, missing parent / plugin ID and a throwing sender in the internal open request; the manifest keeping the window entry together with the ZIP inspector wiring; CSP, script and stylesheet wiring.
+- **Inspector entry** (`tests/inspector-entry.test.js`, 5 tests): missing Electron IPC bridge, missing parent / plugin ID and a throwing sender in the internal open request; the manifest keeping the window entry together with the ZIP inspector wiring; CSP, script and stylesheet wiring; and the release packaging list including `inspector.html`.
 
 For changes that affect the UI or Eagle integration, also do a manual pass in Eagle and list what you tested, your Eagle version, and your OS in the pull request. Useful cases include:
 
@@ -91,7 +92,7 @@ For changes that affect the UI or Eagle integration, also do a manual pass in Ea
 - zoom in all modes: Ctrl + wheel in and out, pointer anchoring, limits 50% / 400%, toolbar − / percentage / + and reset; Fit page and Double page wheel scrolling before boundary turns while zoomed; Continuous zoom anchoring, centring at 50%, horizontal panning above 100%, and keeping page, zoom, and reading position across resize / fullscreen; toolbar stays at its own size (native page zoom blocked);
 - error states: nothing selected, several items selected, a non-ZIP item, a damaged or encrypted ZIP, a ZIP with no supported images, and whole-group failure;
 - responsive toolbar and footer at 760×520 and other window sizes, with no overlap or overflow.
-- Plan B variant: with one ZIP selected, the right inspector entry is visible, opens the existing window plugin, reuses the same window when it is already open, and reports fallback guidance if the internal bridge is unavailable.
+- Mainline inspector entry (experimental internal IPC): with one ZIP selected, the right inspector entry is visible, opens the existing window plugin, reuses the same window when it is already open, and reports fallback guidance if the internal bridge is unavailable. Also check the `P` fallback if the window does not appear: removing or renaming Eagle's internal `open-plugin` listener can lead to a silent no-op.
 
 If you cannot test on Windows or with Eagle, say so in the pull request; do not claim a platform is verified when it is not.
 
@@ -136,7 +137,7 @@ Release archives are built by maintainers from a clean, committed tree. The vers
 npm run package
 ```
 
-`scripts/package-release.mjs` uses `git archive` to write `dist/eagle-zip-reader-v<version>.zip` with an `eagle-zip-reader/` top-level folder, and prints the file size and SHA-256. The command refuses to run if the working tree has uncommitted changes. Use this script rather than zipping a working directory; `dist/` is ignored by Git.
+`scripts/package-release.mjs` uses `git archive` to write `dist/eagle-zip-reader-v<version>.zip` with an `eagle-zip-reader/` top-level folder, and prints the file size and SHA-256. Its file list includes `inspector.html` (alongside the `css/` and `js/` directories), so a packaged build contains the inspector entry as well as the window reader. The command refuses to run if the working tree has uncommitted changes. Use this script rather than zipping a working directory; `dist/` is ignored by Git. The current `main` includes the unreleased inspector entry; the existing v0.5.0 Release predates it. Do not upload a `0.5.0` build as a new release without the maintainer's versioning and release decision.
 
 ## Content and asset guidelines
 
