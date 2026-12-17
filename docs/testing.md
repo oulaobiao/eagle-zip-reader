@@ -414,3 +414,13 @@ CI 工作流在 Node.js 20、22、24 上运行同一套测试（见 `.github/wor
 - **机器与基线：** 只有本机 Chrome 159 + 1× / 20× CPU 节流 + 合成几何 / 噪声图；没有实体鼠标 / 触控板、真实 29 页漫画、高 DPI / 120Hz、macOS / Linux、其他 Eagle / Chromium 版本，也没有 300 页以上 / 500 MB 真书或长时 RSS 基准。旧实现的 24×8000×12000 帧数 / 最大帧与 longtask 来自其自身记录；两次运行的帧数、滚动距离与素材默认画质不同，不能当作严格同条件基准；P95 两者均约 4.3 ms，改善体现在长帧与长任务。
 - **按钮交互边界：** 760×520 已用 `reviewer-probe-layout-extreme` / `layout-760` 对 `–50000 / 50000`、最长标签与常规场景做 DOM 几何复验（无重叠、无横向溢出），但未做全字号 / 显示缩放 / 逐像素视觉回归；`aria-label` / `aria-pressed` / 禁用态已核对 DOM 属性，未使用真实读屏软件（NVDA / VoiceOver）实测；未穷举极快连续点击、拖拽滚动中切换、触摸设备点击、加载瞬间的点击竞态。未在 Eagle 验证工具栏 / 页脚的真实窗口外观。`reviewer-probe-*` 均为临时探针，不进入仓库 / CI。
 - **版本状态：** 第五轮验证在 v0.7.0 发布前的工作树完成，`manifest.json` / `package.json` 为 `0.7.0`，并于 2026-12-17 作为 `v0.7.0` 发布；正式发布标识见第 13 节。不要将本节 Chrome 合成结果当作 Eagle 实测。
+
+## 13. v0.7.0 正式发布（2026-12-17）
+
+- 发布：[v0.7.0 Release](https://github.com/oulaobiao/eagle-zip-reader/releases/tag/v0.7.0)（release id `486188469`，非 draft / prerelease，API 的 latest 指向它），Git 标签 `v0.7.0`，manifest / package 版本为 `0.7.0`。
+- 标签：附注标签 `v0.7.0`（tag 对象 `d4dfb0746f3a8a51f48db1cdfc53e91ea6048e72`）解引用到提交 `8d489269d083c54ee085fe5b54540b4239db5e29`（`feat: add compressed previews and release v0.7.0`）。
+- 本地从已提交且干净的 `HEAD`（`8d48926`）执行 `npm run package`，生成 `dist/eagle-zip-reader-v0.7.0.zip`：**211,167 字节**，SHA-256 `3a23c1d06d1dd8ca548dcc4e86adda159cf8a576e53e8695477fa83a1cc4c372`。
+- 已将该 ZIP 上传为 Release 资产（asset id `895271761`，state `uploaded`，GitHub 记录的 digest 为 `sha256:3a23c1d0…`）；从资产的 `browser_download_url` 重新下载并核对，大小与 SHA-256 完全一致。
+- 发布 ZIP 含 20 个文件（含 `js/page-quality.js`、其余运行期脚本、`inspector.html`、`README.md`、`README.en.md`、`CHANGELOG.md` 等），不含 `docs/`、`tests/`、`samples/`；README 与 CHANGELOG 已写明 `v0.7.0` 已发布，并写明“查看原图仍可能卡顿”的限制与切回压缩图的建议。GitHub Release 说明同样以警告块突出原图可能卡顿，并明确 v0.7.0 未在 Eagle 中手工回归。
+- CI：GitHub Actions 对发布提交 `8d48926` 的 [run 50031142905](https://github.com/oulaobiao/eagle-zip-reader/actions/runs/50031142905) 在 Node.js 20 / 22 / 24 上运行 `npm test`、`npm run lint:syntax` 与发布包构建，结论为 success。
+- 本节的发布标识在 `v0.7.0` 标签之后的文档提交中补记，不改变标签和发布包内容。
